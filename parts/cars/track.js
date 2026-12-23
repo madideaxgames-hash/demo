@@ -1,6 +1,6 @@
 // The studio's own street: two roads that cross with signals, every arm turns back in a loop, so the cars never leave. The same format as parts.street.roads.
-import { T } from '../../engine/core.js?v=ba7ae564';
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=ba7ae564';
+import { T } from '../../engine/core.js?v=9a9caadd';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=9a9caadd';
 
 const L = 62, HALF = 3.4, LOOP = 9, STOP = 11;              // half length of an arm, middle of a lane from the middle of the road, radius of the loops, where the junction begins
 const turn = ([x, z], k) => k === 0 ? [x, z] : k === 1 ? [-z, x] : k === 2 ? [-x, -z] : [z, -x];

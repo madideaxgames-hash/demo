@@ -43,7 +43,7 @@ vec3 qrot(vec4 q, vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
 `;
 
 export const LIGHT = NOISE + `
-uniform vec3 uSunDir, uSunCol, uZenith, uHorizon, uAway, uSunAt, uBounce, uVoid, uGlow; uniform float uClouds; uniform vec4 uTile, uTileAxis;
+uniform vec3 uSunDir, uSunCol, uZenith, uHorizon, uAway, uSunAt, uBounce, uVoid, uGlow; uniform float uClouds; uniform vec4 uTile, uTileAxis, uClear;      // uClear: the tint of the visible sky and of the far haze in clear air; w: how quickly the sky gets deeper upwards
 uniform sampler2DShadow uShadow, uShadowDyn, uShadowFar; uniform mat4 uShadowMat, uFarMat; uniform vec2 uShadowPx; uniform sampler2D uPool; uniform float uRing;   // uRing: metres to the edge of the surroundings, 0 = none
 uniform sampler2D uMask, uLampGrid, uLampData, uRefl; uniform mat4 uReflMat; uniform float uReflOn; uniform vec3 uGrid; uniform float uFog, uWinGlow, uLit, uLampTop;
 
@@ -51,8 +51,8 @@ vec2 tileUV(vec3 p){ vec2 q=p.xz-uTile.xy; return vec2(dot(q,uTileAxis.xy)/uTile
 // the horizon: uHorizon on the side of the sun, uAway opposite to it (they differ only when the sun is low). uSunAt: the real sun, also after sunset
 vec3 hzn(vec3 d){ float k=clamp(dot(d.xz,uSunAt.xz)*.56+.5,0.,1.); return mix(uAway,uHorizon,k*k*(3.-2.*k)); }
 vec3 skyCol(vec3 d){
-  float y=d.y; float t=pow(clamp(1.-max(y,0.),0.,1.),5.);
-  vec3 c=mix(uZenith,hzn(d),t);
+  float y=d.y; float t=pow(clamp(1.-max(y,0.),0.,1.),uClear.w);
+  vec3 c=mix(uZenith*mix(vec3(1.),uClear.rgb,.12),hzn(d)*uClear.rgb,t);
   c=mix(c,uVoid,smoothstep(.02,-.35,y));
   float s=max(dot(d,uSunAt),0.);
   c+=uGlow*(pow(s,6.)*.35+pow(s,48.)*.8)*smoothstep(-.25,.05,y);
@@ -61,8 +61,8 @@ vec3 skyCol(vec3 d){
 float cloudShade(vec3 P){ if(uClouds<.01) return 1.; vec2 q=(P.xz-uSunDir.xz*(P.y/max(uSunDir.y,.2)))*.0105+vec2(uTime*.045,uTime*.021); q+=vec2(sin(q.y*.73+1.3),sin(q.x*.61+4.1))*.9;
   float s=sin(q.x*1.1)*sin(q.y*1.27+.6)+.55*sin(q.x*2.3+q.y*.7+2.)*sin(q.y*2.1-q.x*.5)+.16*sin(q.x*6.1+1.7*sin(q.y*2.9))*sin(q.y*5.3+1.3*sin(q.x*3.7)); return 1.-uClouds*smoothstep(.18,.62,s)*mix(.45,1.,smoothstep(50.,190.,length(P.xz))); }
 // around the piece (ring.js): one coarse shadow map for everything, a picture of the light under the street lamps
-float farShadow(vec3 P, vec3 N){ if(uRing<=0.) return 1.; vec3 q=(uFarMat*vec4(P+N*.8+uSunDir*.6,1.)).xyz; q.z-=.0002; return texture(uShadowFar,q); }
-vec3 poolLight(vec3 P, vec3 N){ if(uLampOn<.004||uRing<=0.) return vec3(0); vec3 e=textureLod(uPool,(P.xz+N.xz*1.6)/2048.+.5,0.).rgb; return e*e*3.*mix(.55*(1.-smoothstep(4.,9.5,P.y)),1.,max(N.y,0.))*(1.-smoothstep(7.,11.,P.y))*uLampOn; }
+float farShadow(vec3 P, vec3 N){ if(uRing<=0.) return 1.; vec3 q=(uFarMat*vec4(P+N*.8+uSunDir*.6,1.)).xyz; q.z-=.0002; return any(greaterThan(abs(q.xy-.5),vec2(.498)))?1.:texture(uShadowFar,q); }
+vec3 poolLight(vec3 P, vec3 N){ if(uLampOn<.004||uRing<=0.) return vec3(0); vec3 e=textureLod(uPool,(P.xz+N.xz*1.6)/2048.+.5,0.).rgb; return e*e*vec3(2.0,1.62,1.30)*mix(.55*(1.-smoothstep(4.,9.5,P.y)),1.,max(N.y,0.))*(1.-smoothstep(7.,11.,P.y))*uLampOn; }
 #if !defined(VERT)||defined(VLIT)
 uniform sampler3D uSkyA, uSkyB; uniform vec3 uAmb;   // uAmb: sky, light from the neighbours, their colour
 // how much sky a point with this normal sees; b: colour of what covers the rest (baked in skylight.js)
@@ -184,10 +184,10 @@ vec3 lit(vec3 P, Surf s){
 
 // light of a room at night: warm and cold rooms mixed (WINDOW_LIGHT of unreal/scripts/facade_kit.py)
 export const WINDOW = `
+// the lamp of a room, 2400 to 4000 K; b: how warm the house is, one window in thirty is a television
 vec3 roomLight(float t,float b,float v){ float warm=.3+.4*b; vec3 c;
-  if(t<warm*.45) c=vec3(1.,.42,.12); else if(t<warm) c=vec3(1.,.66,.34);
-  else if(t<warm+(1.-warm)*.3) c=vec3(.90,.90,.86); else if(t<.96) c=vec3(.45,.66,1.); else c=vec3(.30,.42,1.);
-  return c*(.5+.7*v); }
+  if(t<warm*.6) c=vec3(1.,.44,.14); else if(t<warm+.2) c=vec3(1.,.60,.27); else if(t<.97) c=vec3(1.,.76,.47); else return vec3(.34,.48,.80)*(.3+.4*v);
+  return c*(.35+.95*v*v); }
 // a room behind the glass: the view ray meets a box 3.4 m deep. p: metres from the window's middle and the floor
 vec3 room(vec2 p, vec3 d, float seed){
   vec3 lo=vec3(-1.9,0.,-3.4), hi=vec3(1.9,2.95,0.); vec3 o=vec3(p,-.02);
@@ -221,8 +221,14 @@ vec3 pool(vec2 q, vec2 h, vec3 P, vec4 ax){
   float deep=max(-H.y,0.); vec2 en=H.xz-sun.xz*(H.y/sun.y); vec2 ed=h-abs(en); float in_=smoothstep(-.03,.05,min(ed.x,ed.y)); vec3 Q=vec3(P.x,P.y,P.z); Q.xz+=ax.xy*(en.x-q.x)+ax.zw*(en.y-q.y);
   float sh=sunShadow(Q,vec3(0.,1.,0.))*in_, ca=dry?.3:caustics(en*vec2(1.)+H.y*.35,px*(1.+k*.2)); vec3 E=uSunCol*sh*max(dot(N,-sun),0.)*mix(1.,.75+.78*ca,smoothstep(0.,.5,deep))+amb*(abs(N.y)>.5?1.:.72)*mix(1.,.8,deep/DEEP);
   // lamps in the long wall
-  vec3 lamp=vec3(0.); if(uLampOn>.004){ if(h.x<100.) for(int i=-1;i<=1;i++){ vec3 L=vec3(float(i)*h.x*.62,-.62,h.y-.04)-H; float l2=dot(L,L); lamp+=vec3(.62,.95,1.)*(max(dot(N,L)/sqrt(l2+.01),0.)*2.4+.45)/(l2+.35); if(!dry) lamp+=vec3(3.2,4.4,4.6)*smoothstep(.13,.08,sqrt(l2)); } else lamp=vec3(.62,.95,1.)*.8; lamp*=uLampOn*(.66+.38*ca)*.62; }
+  vec3 lamp=vec3(0.); if(uLampOn>.004){ if(h.x<100.) for(int i=-1;i<=1;i++){ vec3 L=vec3(float(i)*h.x*.62,-.62,h.y-.04)-H; float l2=dot(L,L); lamp+=mix(vec3(.62,.95,1.),vec3(.60,1.12,.98),uNight)*(max(dot(N,L)/sqrt(l2+.01),0.)*2.4+.45)/(l2+.35); if(!dry) lamp+=vec3(3.2,4.4,4.6)*smoothstep(.13,.08,sqrt(l2)); } else lamp=vec3(.62,.95,1.)*.8; lamp*=uLampOn*(.66+.38*ca)*mix(.62,.95,uNight); }
   vec3 path=exp(-(k+deep*.9)*vec3(.50,.085,.050)), c=alb*(E+lamp); if(dry) c=alb*(E+lamp*.25); else { c=c*path+vec3(.006,.085,.115)*(1.-exp(-k*.55))*(amb*1.3+uSunCol*max(uSunDir.y,0.)*sh*.28+lamp*.9);
     vec3 R=reflect(d,n); R.y=abs(R.y); R=vec3(ax.x*R.x+ax.z*R.z,R.y,ax.y*R.x+ax.w*R.z); float F=.02+.98*pow(1.-max(dot(-d,n),0.),5.), sd=max(dot(R,uSunDir),0.); c=mix(c,skyCol(R),min(F*1.25,.85))+uSunCol*(1.-uRain)*sh*(pow(sd,700.)*3.+pow(sd,90.)*.12); }
   return mix(c,mix(hzn(W),uVoid,.35),1.-exp(-dist*uFog*exp(-max(P.y,0.)*.012))); }
+`;
+// The haze of the far things: everything more than 250 m away that is drawn on the land (houses, trees, ground) goes through this and not only through uFog, so that neighbours fade alike. After LIGHT
+export const HAZE = `
+uniform float uHaze;
+vec3 haze(vec3 c, vec3 P){ vec3 V=P-cameraPosition; float d=length(V); if(d<250.) return c; float clear=max(clamp((uClear.b-1.)/.55,0.,1.),.8*uNight*(1.-uRain)), t=pow((d-250.)/uHaze,1.5+.4*clear); vec3 f=1.-exp(-t*mix(vec3(1.),vec3(1.1,1.32,1.45),clear));      // by day and in a clear night the last hills stay darker and bluer than the sky
+  f=max(f,vec3(smoothstep(3200.,5000.,length(P.xz))*(1.-clear))); return mix(c,mix(mix(hzn(V/d)*uClear.rgb,uVoid,.35*(1.-clear)),skyCol(V/d),smoothstep(700.,3000.,d))*mix(vec3(1.),mix(vec3(.55,.62,.66),vec3(.55,.80,.92),uNight),clear),f); }
 `;

@@ -1,15 +1,19 @@
 // The frame: sun shadow map -> reflection in the pond -> scene (HDR, 4x MSAA) -> ambient occlusion -> bloom -> picture.
-import * as T from '../vendor/three.module.js?v=ba7ae564';
+import * as T from '../vendor/three.module.js?v=9a9caadd';
 
 const FS = `precision highp float; precision highp int; precision highp sampler2D; in vec2 vUv; out vec4 o; uniform vec2 uPx;`;
 const VS = `in vec3 position; out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
 const tri = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
 const cam0 = new T.Camera();
+// the places of the glass panels: a rectangle each, with room for its soft shadow (EDGE, css pixels: what is left of the shadow there is less than a tenth of a grey step)
+const EDGE = '55.', quads = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(Array.from({ length: 5 }, (_, i) => [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].flatMap(([x, y]) => [x, y, i])).flat()), 3));
+const QUADS = `precision highp float; in vec3 position; flat out int vI; uniform vec2 uPx; uniform vec4 uG[5], uGa; uniform float uGf,uGk;
+void main(){ int i=int(position.z+.5); vec4 g=uG[i]; float al=i<4?uGa[i]:uGf; vI=i; gl_Position=g.z<1.||al<.01?vec4(2.,2.,2.,1.):vec4((g.xy+position.xy*(g.zw+${EDGE}*uGk))*uPx*2.-1.,0.,1.); }`;
 
 class Pass {
-  constructor(f, u, o = {}) {
+  constructor(f, u, o = {}, shape = tri) {
     this.m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VS, fragmentShader: FS + f, uniforms: { uPx: { value: new T.Vector2() }, ...u }, depthTest: false, depthWrite: false, ...o });
-    this.s = new T.Scene(); const q = new T.Mesh(tri, this.m); q.frustumCulled = false; this.s.add(q); this.u = this.m.uniforms;
+    this.s = new T.Scene(); const q = new T.Mesh(shape, this.m); q.frustumCulled = false; this.s.add(q); this.u = this.m.uniforms;
   }
   run(r, target, clear = true) { r.setRenderTarget(target); if (clear) r.clear(); r.render(this.s, cam0); }
 }
@@ -47,24 +51,37 @@ export class Pipeline {
       this.pDown = new Pass(`uniform sampler2D uT; uniform float uFirst; vec3 s(vec2 d){ vec3 c=min(texture(uT,vUv+d*uPx).rgb,vec3(40.)); if(uFirst>0.){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(uFirst*.7,uFirst*1.9,l); c/=1.+l*.06; } return c; }
       void main(){ o=vec4((s(vec2(-1,-1))+s(vec2(1,-1))+s(vec2(-1,1))+s(vec2(1,1)))*.25,1.); }`, { uT: v(null), uFirst: v(0) }); }
     this.pUp = lite ? new Pass(`uniform sampler2D uT,uB; uniform float uK; void main(){ vec3 c=texture(uT,vUv+vec2(-.75,-.75)*uPx).rgb+texture(uT,vUv+vec2(.75,-.75)*uPx).rgb+texture(uT,vUv+vec2(-.75,.75)*uPx).rgb+texture(uT,vUv+vec2(.75,.75)*uPx).rgb; o=vec4(texture(uB,vUv).rgb+c*.25*uK,1.); }`, { uT: v(null), uB: v(null), uK: v(1) }) : new Pass(`uniform sampler2D uT,uB; uniform float uK; void main(){ vec3 c=vec3(0); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) c+=texture(uT,vUv+vec2(x,y)*uPx).rgb*float((2-abs(x))*(2-abs(y))); o=vec4(texture(uB,vUv).rgb+c/16.*uK,1.); }`, { uT: v(null), uB: v(null), uK: v(1) });
-    this.pOut = new Pass(`uniform sampler2D uT,uA,uB; uniform float uExp,uBloom,uAo,uSat,uSeed,uCon,uSharp,uGk; uniform vec3 uTint; uniform vec4 uG[5], uGa; uniform vec3 uGt; uniform float uGm, uGf, uGn;
+    const out = `uniform sampler2D uT,uA,uB; uniform float uWarm,uExp,uBloom,uAo,uSat,uSeed,uCon,uSharp,uGk; uniform vec3 uTint; uniform vec4 uG[5], uGa; uniform vec3 uGt; uniform float uGm, uGf, uGn;
       vec3 aces(vec3 x){ mat3 a=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); x=a*x; x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081); return clamp(b*x,0.,1.); }
       // the panel, the label of a storey, the card of a flat, the menu and the panel of the finish are pieces of glass (uGm, uGn: how far the menu and the finish are open, open they are dark like the card; uGf: how much of the finish is there; uG: middle and half size in pixels, uGk: pixels in a css pixel, uGa: how much of each is there); the card is dark, small print is read on it: a soft picture of what is under it, bent at the edge
-      vec3 grade(vec3 c){ c=aces(c*uExp*uTint); float g=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(g),c,uSat),0.); c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c)); return mix(c,c*c*(3.-2.*c),uCon); }
+      // uWarm: by night the curve bleaches the light of the lamps; what is warm gets its yellow back, sky and roofs stay blue
+      vec3 grade(vec3 c){ c=aces(c*uExp*uTint); if(uWarm>.003){ float x=(c.r-c.b)/max(c.r,.004); c=min(c*mix(vec3(1.),vec3(1.16,.96,.56),smoothstep(0.,.30,x)*(1.-.7*smoothstep(.60,.90,x))*uWarm),1.); } float g=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(g),c,uSat),0.); c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c)); return mix(c,c*c*(3.-2.*c),uCon); }
       vec4 glass(vec2 p, float d, vec2 m, float line){ float t=clamp(1.+d/(15.*uGk),0.,1.); vec2 s=p-m*t*t*t*24.*uGk; float a=fract(52.9829189*fract(dot(floor(p),vec2(.06711056,.00583715))))*6.2832, W=0.; vec3 c=vec3(0);
-        for(int i=0;i<20;i++){ float r=sqrt((float(i)+.5)/20.)*9.*uGk, b=a+float(i)*2.39996; vec3 x=min(texture(uT,(s+vec2(cos(b),sin(b))*r)*uPx).rgb,vec3(6.)); float w=1./(1.+6.*uExp*max(x.r,max(x.g,x.b))); c+=x*w; W+=w; }      // a lone bright point must not make dots
+        for(int i=0;i<20;i++){ float r=sqrt((float(i)+.5)/20.)*9.*uGk, b=a+float(i)*2.39996; vec3 x=min(textureLod(uT,(s+vec2(cos(b),sin(b))*r)*uPx,0.).rgb,vec3(6.)); float w=1./(1.+6.*uExp*max(x.r,max(x.g,x.b))); c+=x*w; W+=w; }      // a lone bright point must not make dots
         c=grade(c/W); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.35)*mix(1.,.62,smoothstep(.15,.8,l))+.03;
         float e=smoothstep(-1.6*uGk,-.4*uGk,d), k=dot(m,normalize(vec2(-.45,1.))); c+=e*(.10+.45*k*k)+.10*t*t*max(m.y,0.); float b2=length(vec2(p.x-clamp(p.x,uGt.x,uGt.y),p.y-uGt.z))-2.*uGk; c=mix(c,vec3(1),line*.46*(1.-smoothstep(-.6,.6,b2))); return vec4(c,1.-smoothstep(-.7,.7,d)); }
-      void main(){ vec4 G=vec4(0); float shade=1.; for(int i=0;i<5;i++){ vec4 g=uG[i]; float al=i<4?uGa[i]:uGf; if(g.z<1.||al<.01) continue; vec2 q=gl_FragCoord.xy-g.xy; float r=min(g.w,28.*uGk); vec2 e=abs(q)-g.zw+r; float d=length(max(e,0.))+min(max(e.x,e.y),0.)-r; if(d<.7){ G=glass(gl_FragCoord.xy,d,sign(q)*normalize(max(e,0.)+1e-4),i==0?1.:0.); if(i>1) G.rgb=mix(G.rgb,G.rgb*.27+vec3(.040,.036,.034),i==2?1.:i==3?uGm:uGn); G.a*=al; if(d<-.7&&al>.99){ o=vec4(G.rgb,1.); return; } } shade*=1.-.20*al*exp(-max(d,0.)/(9.*uGk)); }
-        vec3 c=texture(uT,vUv).rgb; vec3 n=min(texture(uT,vUv+vec2(uPx.x,0)).rgb,8.)+min(texture(uT,vUv-vec2(uPx.x,0)).rgb,8.)+min(texture(uT,vUv+vec2(0,uPx.y)).rgb,8.)+min(texture(uT,vUv-vec2(0,uPx.y)).rgb,8.);
-        float l0=dot(min(c,vec3(8.)),vec3(.2,.7,.1)),l1=dot(n,vec3(.05,.175,.025)); c*=clamp(1.+uSharp*(l0-l1)/max(l0+l1,.02)*2.,.6,1.5); float a=texture(uA,vUv).r; float l=dot(c,vec3(.2,.7,.1)); c*=mix(1.,mix(a,1.,smoothstep(1.2,4.,l)),uAo); c+=texture(uB,vUv).rgb*uBloom;
-        c=grade(c); vec2 q=vUv-.5; c*=(1.-dot(q,q)*.22)*shade; c=mix(c,G.rgb,G.a); c+=(fract(sin(dot(gl_FragCoord.xy+uSeed,vec2(12.9898,78.233)))*43758.5453)-.5)/200.; o=vec4(c,1.); }`,
-      { uT: v(null), uA: v(null), uB: v(null), uExp: v(1), uBloom: v(.1), uAo: v(1), uSat: v(1.08), uSeed: v(0), uCon: v(.2), uSharp: v(.3), uG: v(Array.from({ length: 5 }, () => new T.Vector4())), uGa: v(new T.Vector4(1, 0, 0, 1)), uGm: v(0), uGf: v(0), uGn: v(0), uGt: v(new T.Vector3()), uGk: v(1), uTint: v(new T.Vector3(1, 1, 1)) });
+      #ifdef GLASS
+      flat in int vI; vec2 uv;
+      #else
+      #define uv vUv
+      #endif
+      void main(){ vec4 G=vec4(0); float shade=1.;
+      #ifdef GLASS
+        uv=gl_FragCoord.xy*uPx; for(int i=0;i<vI;i++){ vec4 g=uG[i]; if(g.z<1.||(i<4?uGa[i]:uGf)<.01) continue; if(all(lessThan(abs(gl_FragCoord.xy-g.xy),g.zw+${EDGE}*uGk))) discard; }      // drawn already by the panel before
+        for(int i=0;i<5;i++){ vec4 g=uG[i]; float al=i<4?uGa[i]:uGf; if(g.z<1.||al<.01) continue; vec2 q=gl_FragCoord.xy-g.xy; float r=min(g.w,28.*uGk); vec2 e=abs(q)-g.zw+r; float d=length(max(e,0.))+min(max(e.x,e.y),0.)-r; if(d<.7){ G=glass(gl_FragCoord.xy,d,sign(q)*normalize(max(e,0.)+1e-4),i==0?1.:0.); if(i>1) G.rgb=mix(G.rgb,G.rgb*.27+vec3(.040,.036,.034),i==2?1.:i==3?uGm:uGn); G.a*=al; if(d<-.7&&al>.99){ o=vec4(G.rgb,1.); return; } } shade*=1.-.20*al*exp(-max(d,0.)/(9.*uGk)); }
+      #endif
+        vec3 c=textureLod(uT,uv,0.).rgb; vec3 n=min(textureLod(uT,uv+vec2(uPx.x,0),0.).rgb,8.)+min(textureLod(uT,uv-vec2(uPx.x,0),0.).rgb,8.)+min(textureLod(uT,uv+vec2(0,uPx.y),0.).rgb,8.)+min(textureLod(uT,uv-vec2(0,uPx.y),0.).rgb,8.);
+        float l0=dot(min(c,vec3(8.)),vec3(.2,.7,.1)),l1=dot(n,vec3(.05,.175,.025)); c*=clamp(1.+uSharp*(l0-l1)/max(l0+l1,.02)*2.,.6,1.5); float a=textureLod(uA,uv,0.).r; float l=dot(c,vec3(.2,.7,.1)); c*=mix(1.,mix(a,1.,smoothstep(1.2,4.,l)),uAo); c+=textureLod(uB,uv,0.).rgb*uBloom;
+        c=grade(c); vec2 q=uv-.5; c*=(1.-dot(q,q)*.22)*shade; c=mix(c,G.rgb,G.a); c+=(fract(sin(dot(gl_FragCoord.xy+uSeed,vec2(12.9898,78.233)))*43758.5453)-.5)/200.; o=vec4(c,1.); }`;
+    this.pOut = new Pass(out, { uT: v(null), uA: v(null), uB: v(null), uExp: v(1), uWarm: v(0), uBloom: v(.1), uAo: v(1), uSat: v(1.08), uSeed: v(0), uCon: v(.2), uSharp: v(.3), uG: v(Array.from({ length: 5 }, () => new T.Vector4())), uGa: v(new T.Vector4(1, 0, 0, 1)), uGm: v(0), uGf: v(0), uGn: v(0), uGt: v(new T.Vector3()), uGk: v(1), uTint: v(new T.Vector3(1, 1, 1)) });
+    this.pGlass = new Pass('\n#define GLASS\n' + out, this.pOut.u, { vertexShader: QUADS }, quads);        // the same numbers, the glass on top; twenty reads a point only where a panel is
   }
+  // the finished picture, on the screen or into a target
+  finish(target) { this.pOut.run(this.r, target); const { uG, uGa, uGf } = this.pOut.u, a = uGa.value.toArray(); if (uG.value.some((g, i) => g.z >= 1 && (a[i] ?? uGf.value) >= .01)) this.pGlass.run(this.r, target, false); }
   // the picture that is on the screen now stays and gives way to the next ones in sec seconds
   hold(sec = .45) {
     this.pHold ??= new Pass(`uniform sampler2D uT; uniform float uK; void main(){ o=vec4(texture(uT,vUv).rgb,uK); }`, { uT: { value: null }, uK: { value: 0 } }, { transparent: true, blending: T.NormalBlending }); this.held ??= new T.WebGLRenderTarget(4, 4, { depthBuffer: false, type: T.UnsignedByteType, minFilter: T.LinearFilter, magFilter: T.LinearFilter });
-    this.held.setSize(this.size.x, this.size.y); this.pOut.run(this.r, this.held); this.r.setRenderTarget(null); this.pHold.u.uT.value = this.held.texture; this.hold0 = performance.now(); this.holdFor = sec * 1000;
+    this.held.setSize(this.size.x, this.size.y); this.finish(this.held); this.r.setRenderTarget(null); this.pHold.u.uT.value = this.held.texture; this.hold0 = performance.now(); this.holdFor = sec * 1000;
   }
   resize(w, h) {
     if (this.size.x === w && this.size.y === h) return; this.size.set(w, h);
@@ -105,7 +122,7 @@ export class Pipeline {
     }
     let src = this.main; this.down.forEach((d, i) => { const p = this.pDown; p.u.uT.value = src.texture; p.u.uFirst.value = i ? 0 : look.threshold; px(p, src); p.run(r, d); src = d; });
     for (let i = 4; i >= 0; i--) { const p = this.pUp; p.u.uT.value = src.texture; p.u.uB.value = this.down[i].texture; p.u.uK.value = 1.05; px(p, src); p.run(r, this.up[i]); src = this.up[i]; }
-    const q = this.pOut.u; q.uT.value = this.main.texture; q.uA.value = this.aoA.texture; q.uB.value = this.up[0].texture; q.uAo.value = this.ao ? look.ao : 0; q.uExp.value = look.exposure; q.uBloom.value = look.bloom; q.uSat.value = look.saturation; q.uCon.value = look.contrast; q.uSharp.value = look.sharp; q.uPx.value.set(1 / this.size.x, 1 / this.size.y); q.uSeed.value = (q.uSeed.value + 1) % 97;
-    this.pOut.run(r, null); if (this.holdFor) { const k = 1 - (performance.now() - this.hold0) / this.holdFor; if (k <= 0) this.holdFor = 0; else { this.pHold.u.uK.value = k * k * (3 - 2 * k); this.pHold.run(r, null, false); } }
+    const q = this.pOut.u; q.uT.value = this.main.texture; q.uA.value = this.aoA.texture; q.uB.value = this.up[0].texture; q.uAo.value = this.ao ? look.ao : 0; q.uExp.value = look.exposure; q.uWarm.value = look.warm ?? 0; q.uBloom.value = look.bloom; q.uSat.value = look.saturation; q.uCon.value = look.contrast; q.uSharp.value = look.sharp; q.uPx.value.set(1 / this.size.x, 1 / this.size.y); q.uSeed.value = (q.uSeed.value + 1) % 97;
+    this.finish(null); if (this.holdFor) { const k = 1 - (performance.now() - this.hold0) / this.holdFor; if (k <= 0) this.holdFor = 0; else { this.pHold.u.uK.value = k * k * (3 - 2 * k); this.pHold.run(r, null, false); } }
   }
 }

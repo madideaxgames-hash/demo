@@ -1,9 +1,12 @@
 // The furniture: 72 pieces at three levels of detail. Returns { pack, list, size, slots, lamps, info, paint, geo, material, depth, plain, plainDepth, glsl, check }.
 // In the studio it is a showroom: studio.html?part=furniture&group=living or &piece=sofa_3 or nothing for all; &lod=0|1|2 the level.
-import { materials, VERTEX, FRAGMENT, SURFACE } from './look.js?v=ba7ae564';
+import { materials, VERTEX, FRAGMENT, SURFACE } from './look.js?v=9a9caadd';
+
+// the files this part asks for at the start; the page fetches those of all parts side by side ('*': a picture)
+export const files = () => ['assets/furniture.json', 'assets/furniture.bin', 'furniture_list.json'];
 
 export async function build(core, { studio } = {}) {
-  const { T, lite, row } = core, pack = await core.load('furniture'), want = await (await fetch(new URL('furniture_list.json', core.base), { cache: 'no-cache' })).json(), info = pack.pieces, list = Object.keys(want), look = materials(core), made = new Map();
+  const { T, lite, row } = core, pack = await core.load('furniture'), want = await core.json('furniture_list.json'), info = pack.pieces, list = Object.keys(want), look = materials(core), made = new Map();
   // name.0 full, .1 tablet, .2 seen from outside: position, aN, aC as in every pack, and aG, aS (look.js)
   const geo = name => { let g = made.get(name); if (!g) { g = pack.geo(name); g.setAttribute('aG', new T.BufferAttribute(pack.arr(name + '.g'), 2)); g.setAttribute('aS', new T.BufferAttribute(pack.arr(name + '.s'), 4)); made.set(name, g); } return g; };
   const lin = c => typeof c === 'string' ? [0, 2, 4].map(i => { const x = parseInt(c.replace('#', '').slice(i, i + 2), 16) / 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }) : c;

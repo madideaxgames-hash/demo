@@ -1,5 +1,5 @@
 // The words of this page that the engine's own list (engine/lang.js) does not have: the rooms, what is seen from a flat, the common storeys. [English, Russian, Kazakh]
-import { add } from '../engine/lang.js?v=ba7ae564';
+import { add } from '../engine/lang.js?v=9a9caadd';
 add({
   storeyFacts: [['Tower {t} · {h} m up · {n} apartment', 'Tower {t} · {h} m up · {n} apartments'], ['Башня {t} · {h} м · {n} квартира', 'Башня {t} · {h} м · {n} квартиры', 'Башня {t} · {h} м · {n} квартир'], '{t}-мұнара · {h} м · {n} пәтер'],
   common: ['Tower {t} · {what}', 'Башня {t} · {what}', '{t}-мұнара · {what}'], podium: ['Podium', 'Подиум', 'Подиум'], podiumFacts: ['lobbies, restaurant, shops, garden on top', 'вестибюли, ресторан, магазины, сверху сад', 'вестибюльдер, мейрамхана, дүкендер, үстінде бақ'],
@@ -18,5 +18,5 @@ add({
   'is.P': ['A penthouse with three bedrooms, a study and a living room of 83 m². It has two large balconies on opposite corners.', 'Пентхаус с тремя спальнями, кабинетом и гостиной 83 м². Два больших балкона на разных углах.', 'Үш жатын бөлмесі, кабинеті және 83 м² қонақ бөлмесі бар пентхаус. Екі бұрышында үлкен балкондары бар.'],
   faces: ['The windows face {list}.', 'Окна выходят на {list}.', 'Терезелері {list} қарайды.'], sunE: ['The sun comes in the morning.', 'Солнце здесь утром.', 'Күн таңертең түседі.'], sunW: ['The sun comes in the evening.', 'Солнце здесь вечером.', 'Күн кешке түседі.'], sunEW: ['The sun comes both in the morning and in the evening.', 'Солнце здесь и утром, и вечером.', 'Күн таңертең де, кешке де түседі.'], sunS: ['The sun comes in the middle of the day.', 'Солнце здесь днём.', 'Күн түсте түседі.'],
   seen: ['From {h} m above the ground you see {list}.', 'С высоты {h} м видны {list}.', '{h} м биіктіктен {list} көрінеді.'], 'v.lake': ['the lake', 'озеро', 'көл'], 'v.quay': ['the promenade', 'набережная', 'жағалау'], 'v.park': ['the park across the road', 'парк через дорогу', 'жолдың арғы жағындағы саябақ'], 'v.city': ['the city', 'город', 'қала'], 'v.avenue': ['the avenue', 'проспект', 'даңғыл'], 'v.pool': ['the garden with the pool', 'сад с бассейном', 'бассейні бар бақ'], 'v.tower': ['tower {n}', 'башня {n}', '{n}-мұнара'],
-  finish: ['Finish', 'Отделка', 'Әрлеу'], pattern: ['Pattern', 'Рисунок', 'Өрнек'], colour: ['Colour', 'Цвет', 'Түсі'], fabric: ['Fabric', 'Ткань', 'Мата'], loadingRooms: ['One moment', 'Секунду', 'Бір сәт'],
+  finish: ['Finish', 'Отделка', 'Әрлеу'], pattern: ['Pattern', 'Рисунок', 'Өрнек'], colour: ['Colour', 'Цвет', 'Түсі'], fabric: ['Fabric', 'Ткань', 'Мата'], loadingRooms: ['One moment', 'Секунду', 'Бір сәт'], noRooms: ['Did not load, try again', 'Не загрузилось, повторите', 'Жүктелмеді, қайталаңыз'],
 });

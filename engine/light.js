@@ -2,15 +2,20 @@
 const lerp = (a, b, k) => a + (b - a) * k, sm = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 // by the height of the sun: [height, zenith, horizon at the sun, glow at the sun, below the horizon, bounce from the ground, exposure, horizon opposite to the sun]
 const K = [
-  [-.22, [.0120, .0215, .058], [.040, .058, .118], [0, 0, 0], [.0085, .0130, .0300], [.0095, .0105, .0140], 2.05, [.040, .058, .118]],
+  [-.22, [.0058, .0165, .048], [.0175, .0400, .086], [0, 0, 0], [.0050, .0100, .0220], [.0085, .0095, .0125], 2.05, [.0175, .0400, .086]],
   [-.10, [.036, .070, .215], [.360, .190, .205], [.42, .15, .06], [.075, .072, .130], [.018, .018, .024], 1.62, [.085, .100, .215]],
   [-.01, [.110, .190, .500], [1.02, .430, .200], [1.5, .50, .13], [.195, .160, .225], [.070, .056, .050], 1.30, [.300, .290, .470]],
   [.14, [.190, .350, .790], [1.24, .690, .330], [1.7, .72, .20], [.36, .285, .310], [.150, .115, .082], 1.30, [.58, .53, .66]],
   [.42, [.225, .550, 1.32], [1.12, 1.30, 1.52], [.45, .36, .24], [1.10, 1.44, 2.45], [.170, .150, .105], .77, [1.12, 1.30, 1.52]],
   [1.0, [.195, .520, 1.36], [1.10, 1.32, 1.62], [.32, .30, .25], [1.14, 1.52, 2.60], [.190, .170, .120], .75, [1.10, 1.32, 1.62]],
 ];
-const SUN = [[-.05, [0, 0, 0]], [.0, [1.2, .36, .10]], [.08, [3.4, 1.42, .48]], [.16, [4.2, 2.15, 1.00]], [.24, [4.3, 2.80, 1.62]], [.5, [4.3, 3.55, 2.65]], [1, [4.4, 3.85, 3.10]]];
+const SUN = [[-.05, [0, 0, 0]], [.0, [1.2, .36, .10]], [.08, [3.4, 1.42, .48]], [.16, [4.2, 2.15, 1.00]], [.24, [4.3, 2.80, 1.62]], [.5, [4.3, 3.56, 2.90]], [1, [4.4, 3.85, 3.25]]];
 const pick = (T, e, i) => { let k = 0; while (k < T.length - 2 && e > T[k + 1][0]) k++; const a = T[k], b = T[k + 1], t = Math.min(Math.max((e - a[0]) / (b[0] - a[0]), 0), 1); return Array.isArray(a[i]) ? a[i].map((v, j) => lerp(v, b[i][j], t)) : lerp(a[i], b[i], t); };
+
+// Inside the engine the sun always rises at 6 and sets at 18 (core.time). The clock a visitor sees is that of the season: in summer 5:30 and 20:30. When the season changes, the light stays and the clock moves
+const day = s => { const k = Math.min(Math.max(1 - s.fall - s.snow, 0), 1); return [6 - .5 * k, 18 + 2.5 * k]; }, turn = t => ((t % 24) + 24) % 24;
+export const clockOf = (sun, s) => { const [a, b] = day(s), t = turn(sun); return t >= 6 && t <= 18 ? a + (t - 6) / 12 * (b - a) : turn(b + turn(t - 18) / 12 * (24 - b + a)); };
+export const sunOf = (clock, s) => { const [a, b] = day(s), t = turn(clock); return t >= a && t <= b ? 6 + (t - a) / (b - a) * 12 : turn(18 + turn(t - b) / (24 - b + a) * 12); };
 
 // s: how much of autumn and of winter there is (season.js): the sun stays lower
 export function setTime(t, u, look, rain = 0, s = { fall: 0, snow: 0 }) {
@@ -28,5 +33,9 @@ export function setTime(t, u, look, rain = 0, s = { fall: 0, snow: 0 }) {
     const nc = (d, n) => d.map((x, i) => lerp(n[i], x, day)); grey(u.uZenith.value, nc([.86, 1, 1.13], [.80, 1, 1.50]), lerp(4.4, .92, day)); grey(u.uHorizon.value, nc([.90, 1, 1.09], [.92, 1, 1.38]), lerp(2.1, .62, day)); grey(u.uAway.value, nc([.90, 1, 1.09], [.92, 1, 1.38]), lerp(2.1, .62, day)); grey(u.uVoid.value, nc([.90, 1, 1.08], [.95, 1, 1.35]), lerp(1.5, .62, day)); grey(u.uBounce.value, [.95, 1, 1], lerp(1.9, .9, day));
     u.uSunCol.value.multiplyScalar(1 - rain * .94); u.uGlow.value.multiplyScalar(1 - rain * .95); u.uFog.value *= 1 + rain * lerp(1.6, 3.2, day); }
   u.uCarOn.value = Math.max(u.uLampOn.value, rain * .75);
-  look.exposure = v(6) * (1 + rain * .10) * (1 - s.snow * lerp(.20, .06, night)) * (1 + rain * s.snow * (1 - night) * .42); look.bloom = lerp(.035, .10, night); look.threshold = lerp(3.4, .75, night); look.ao = lerp(1, .85, night); look.saturation = lerp(1.04, 1.12, night); look.contrast = lerp(.10, .10, night); look.sharp = lerp(.35, .15, night); look.saturation *= 1 - .08 * rain;
+  look.exposure = v(6) * (1 + rain * .10) * (1 - s.snow * lerp(.20, .06, night)) * (1 + rain * s.snow * (1 - night) * .42); look.bloom = lerp(.035, .10, night); look.warm = night; look.threshold = lerp(3.4, .75, night); look.ao = lerp(1, .85, night); look.saturation = lerp(1.04, 1.06, night); look.contrast = lerp(.10, .16, night); look.sharp = lerp(.35, .15, night); look.saturation *= 1 - .08 * rain;
+  // by day, with the sun up: clear air as after a rain, deep shadows, colours no louder than on a photograph. At sunset, at night and in the rain it stays soft
+  const calm = night * (1 - rain); u.uHaze.value *= 1 + .35 * calm; u.uFog.value *= 1 - .4 * calm;      // a clear night: the lights of the far villages are seen
+  const clear = sm(.10, .40, e) * (1 - rain); u.uHaze.value *= 1 + 1.6 * clear; u.uFog.value *= 1 - .78 * clear; look.contrast += .23 * clear; look.saturation -= .12 * clear; look.exposure *= 1 + .07 * clear;
+  u.uClear.value.set(lerp(1, .74, clear), lerp(1, .99, clear), lerp(1, 1.55, clear), lerp(5, 8, clear));
 }

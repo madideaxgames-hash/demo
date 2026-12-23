@@ -1,13 +1,15 @@
 // Cars: eight own models at four levels of detail, traffic on the lanes of the street, parked cars. README.md says what comes back and how to change it.
-import { T } from '../../engine/core.js?v=ba7ae564';
-import { CAR_V, CAR_F, CAR_DEPTH, PANE_F, SHADE_V, SHADE_F, STRIDE, ROWS } from './shader.js?v=ba7ae564';
-import { Traffic } from './traffic.js?v=ba7ae564';
-import { track } from './track.js?v=ba7ae564';
+import { T } from '../../engine/core.js?v=9a9caadd';
+import { CAR_V, CAR_F, CAR_DEPTH, PANE_F, SHADE_V, SHADE_F, SHINE_V, SHINE_F, STRIDE, ROWS } from './shader.js?v=9a9caadd';
+import { Traffic } from './traffic.js?v=9a9caadd';
+import { track } from './track.js?v=9a9caadd';
 
 // lacquers, linear light: white, graphite, black, silver, deep blue, dark green, bronze, red, sand, grey blue; the number: how often
 const PAINT = [[[.78, .78, .76], 5], [[.060, .064, .070], 5], [[.008, .008, .010], 4], [[.245, .250, .258], 4], [[.003, .010, .036], 3], [[.004, .018, .011], 2], [[.095, .060, .034], 2], [[.165, .003, .005], 1], [[.40, .35, .27], 1], [[.070, .105, .135], 2]];
 const BRAKE = 1, LEFT = 2, RIGHT = 4, DRIVER = 8, DARK = 16;
 
+// the files this part asks for at the start; the page fetches those of all parts side by side ('*': a picture)
+export const files = () => ['assets/cars.json', 'assets/cars.bin'];
 export async function build(core, { parts = {}, studio } = {}) {
   const { u, mk, main, refl, shDy, lite, Q } = core, pack = await core.load('cars'), models = pack.cars, N = models.length, find = n => models.findIndex(m => m.name === n), env = core.around?.u ?? {};
   // reach: metres up to which a level is used; a tablet never draws the finest one except right before the eyes
@@ -19,6 +21,10 @@ export async function build(core, { parts = {}, studio } = {}) {
     const far = core.add(core.inst(pack.geo(`${m.name}.${lite ? 3 : 2}`), zero(MAX), STRIDE, ROWS, true), body, refl), cast = core.add(core.inst(pack.geo(`${m.name}.${lite ? 3 : 2}`), zero(MAX), STRIDE, ROWS, true), depth, shDy); core.movers.push(far); [...g, ...p, far, cast].forEach(q => { q.instanceCount = 0; }); return { g, p, far, cast };
   });
   const SH = 200, shade = core.add(core.inst(core.quad, new Float32Array(SH * 8), 8, [['iA', 4, 0], ['iC', 4, 4]], true), mk(SHADE_V, SHADE_F, {}, { ...pane, side: T.DoubleSide }), main, 3); shade.instanceCount = 0;
+  // the shine of the lamps (dusk and night): where they sit is read from the finest mesh, as { x, y, z } in front and behind; every lamp there is twice, left and right
+  const lampAt = models.map(m => { const g = pack.geo(`${m.name}.0`), p = g.attributes.position, k = g.attributes.aN, at = kinds => { let n = 0, x = 0, y = 0, z = 0; for (let i = 0; i < p.count; i++) if (kinds.includes(k.getW(i))) { n++; x += p.getX(i); y += p.getY(i); z += Math.abs(p.getZ(i)); } return n ? { x: x / n, y: y / n, z: z / n } : null; };
+    return [at([18]) ?? at([9]) ?? { x: m.len / 2, y: .65, z: m.w * .36 }, at([11]) ?? at([10]) ?? { x: -m.len / 2, y: .8, z: m.w * .36 }]; });
+  const LS = 200, shine = core.add(core.inst(core.quad, new Float32Array(LS * 8), 8, [['iA', 4, 0], ['iC', 4, 4]], true), mk(SHINE_V, SHINE_F, {}, { side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquation: T.AddEquation }), main, 19); shine.instanceCount = 0;
 
   const pickPaint = r => { let k = r * PAINT.reduce((a, q) => a + q[1], 0); for (const [c, w] of PAINT) if ((k -= w) <= 0) return c; return PAINT[0][0]; };
   const make = (mi, o = {}) => ({ mi, x: 0, y: 0, z: 0, yaw: 0, roll: Math.random() * 6, steer: 0, lean: 0, signs: 0, fade: 1, paint: models[mi].paint ?? pickPaint(Math.random()), ...o });
@@ -40,15 +46,19 @@ export async function build(core, { parts = {}, studio } = {}) {
 
   const v = new Float32Array(STRIDE), ball = new T.Sphere();
   function draw(cam) {
-    const n = kit.map(() => [0, 0, 0, 0, 0, 0]), fr = core.frustum, cp = cam.position; let s = 0;
+    const n = kit.map(() => [0, 0, 0, 0, 0, 0]), fr = core.frustum, cp = cam.position, night = u.uLampOn.value > .004; let s = 0, ln = 0;
     for (const list of [tr.cars, still]) for (const c of list) {
       if (c.fade <= .01) continue; const m = models[c.mi], k = kit[c.mi], a = n[c.mi]; v[0] = c.x; v[1] = c.y; v[2] = c.z; v[3] = c.yaw; v[4] = c.paint[0]; v[5] = c.paint[1]; v[6] = c.paint[2]; v[7] = c.fade; v[8] = c.roll; v[9] = c.steer; v[10] = c.lean; v[11] = c.signs;
       ball.center.set(c.x, c.y + m.h / 2, c.z); ball.radius = m.len * .56; const d = cp.distanceTo(ball.center) - m.len * .4, put = (g, i) => { if (a[i] < MAX) g.userData.b.array.set(v, a[i]++ * STRIDE); };
       if (fr.intersectsSphere(ball)) { let l = c.l ?? 3; const w = reach.findIndex((q, j) => d < q * (l === j ? 1.08 : 1)); c.l = l = w; put(k.g[l], l); if (l < 2) { if (a[l] <= MAX) k.p[l].userData.b.array.set(v, (a[l] - 1) * STRIDE); }
-        if (s < SH && d < 260) { const e = shade.userData.b.array, o = s++ * 8; e[o] = c.x; e[o + 1] = c.y; e[o + 2] = c.z; e[o + 3] = c.yaw; e[o + 4] = m.len / 2; e[o + 5] = m.w / 2; e[o + 6] = c.signs & DARK ? 0 : c.fade * (c.beam ?? 1); e[o + 7] = c.signs & BRAKE; } }
+        const lit = !(c.signs & DARK) && (c.beam ?? 1) * c.fade > .01; if (s < SH && d < (lit && night ? 900 : 260)) { const e = shade.userData.b.array, o = s++ * 8; e[o] = c.x; e[o + 1] = c.y; e[o + 2] = c.z; e[o + 3] = c.yaw; e[o + 4] = m.len / 2; e[o + 5] = m.w / 2; e[o + 6] = c.signs & DARK ? 0 : c.fade * (c.beam ?? 1); e[o + 7] = c.signs & BRAKE; }
+        // how far the eye stands in the light: 1 straight before the lamp, 0 beside it. Only the end of the car that looks here gets its two lamps
+        if (night && lit) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), ex = cp.x - c.x, ey = cp.y - c.y, ez = cp.z - c.z, f = (ex * cs - ez * sn) / Math.hypot(ex, ey, ez), back = f < 0, q = lampAt[c.mi][back ? 1 : 0], a = Math.abs(f), w = Math.min(a / .25, 1) * c.fade, stop = back && c.signs & BRAKE;
+          const k = w * (back ? (stop ? 3.6 : 1.3) * (.6 + .4 * a) : 1 + 2.4 * a ** 6), col = back ? [1, .030, .016] : [1, .95, .86], b = shine.userData.b.array;
+          for (let j = -1; j < 2 && ln < LS; j += 2) { const o = ln++ * 8, z = q.z * j; b[o] = c.x + q.x * cs + z * sn; b[o + 1] = c.y + q.y; b[o + 2] = c.z - q.x * sn + z * cs; b[o + 3] = back ? stop ? 1.15 : .9 : 1; b[o + 4] = col[0] * k; b[o + 5] = col[1] * k; b[o + 6] = col[2] * k; } } }
       if (d < (lite ? 90 : 220)) put(k.far, 4); if (d < 260) put(k.cast, 5);
     }
-    kit.forEach((k, i) => { const a = n[i]; k.g.forEach((g, l) => core.upload(g, a[l])); k.p.forEach((g, l) => core.upload(g, a[l])); core.upload(k.far, a[4]); core.upload(k.cast, a[5]); }); core.upload(shade, s);
+    kit.forEach((k, i) => { const a = n[i]; k.g.forEach((g, l) => core.upload(g, a[l])); k.p.forEach((g, l) => core.upload(g, a[l])); core.upload(k.far, a[4]); core.upload(k.cast, a[5]); }); core.upload(shade, s); core.upload(shine, ln);
   }
   const part = {
     models, parked, cars: tr.cars, still, traffic: tr, lights: own && !show ? T0.lights ?? [] : [],

@@ -1,6 +1,6 @@
 // Where people go: along the walks of the street, over crossings only when they may, along the paths of the green. No drawing here, so it can be checked without a picture.
 // roads: { walks: [{ id, cls, p, w, y, a, b, j, g }], signal, phase(j, g) }; paths: [{ p: [[x, z]] or [[x, y, z]], y: a number or one for each point, n: how many people it is meant for, w }]
-import { Path } from '../cars/traffic.js?v=ba7ae564';
+import { Path } from '../cars/traffic.js?v=9a9caadd';
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b), rnd = Math.random, AHEAD = .85;
 
 export class Routes {
@@ -61,12 +61,13 @@ export class Routes {
       const w = g.way, left = w.len - g.s, C = Math.cos(g.yaw), Z = -Math.sin(g.yaw); let want = g.v0 * (w.cross ? 1.08 : 1);
       if (g.next?.cross && !g.go && left < 6) { if (left < 1.6 && this.may(g, g.next)) { g.go = true; add(R.busy, g.next.id, 1); } else { want = Math.min(want, Math.sqrt(Math.max(2 * .9 * (left - .45), 0))); if (left < 2.5 && !this.signalled(g.next.j)) R.wish.set(g.next.id, 1); } }
       // step aside for those who come; behind a slower one: overtake or slow down
-      let push = 0; for (const l of [this.groups, this.fixed]) for (const o of l) { if (o === g) continue; const rx = o.x - g.x, rz = o.z - g.z; if (Math.abs(rx) > 3.2 || Math.abs(rz) > 3.2) continue; const f = rx * C + rz * Z, l = -rx * Z + rz * C, room = g.wide + o.wide + .22; if (f > -.2 && f < 2.8 && Math.abs(l) < room) { push += (l >= 0 ? -1 : 1) * (room - Math.abs(l)) * (1 - f / 3.4); if (f < room + .35 && f > 0 && o.v < want && Math.cos(o.yaw - g.yaw) > .2) want = Math.min(want, o.v + .1); } }
+      let push = 0, slip = 0; for (const l of [this.groups, this.fixed]) for (const o of l) { if (o === g) continue; const rx = o.x - g.x, rz = o.z - g.z; if (Math.abs(rx) > 3.2 || Math.abs(rz) > 3.2) continue; const f = rx * C + rz * Z, l = -rx * Z + rz * C, room = g.wide + o.wide + .22, gap = room * .8 - Math.hypot(rx, rz); if (gap > 0) slip += (l >= 0 ? -1 : 1) * gap * 3; if (f > -.2 && f < 2.8 && Math.abs(l) < room) { push += (l >= 0 ? -1 : 1) * (room - Math.abs(l)) * (1 - f / 3.4); if (f < room + .35 && f > 0 && o.v < want && Math.cos(o.yaw - g.yaw) > .2) want = Math.min(want, o.v + .1); } }
       const lim = Math.max(w.w / 2 - .25, .15); g.dodge += (clamp(push * 1.5, -1.1, 1.1) - g.dodge) * Math.min(dt * 2.2, 1); const off = o => clamp(g.side * o.w / 2 + g.dodge, -lim, lim); g.v += clamp(want - g.v, -2.4 * dt, 1.3 * dt); if (g.v < .03 && want < .05) g.v = 0; g.wait = g.v < .1 ? g.wait + dt : 0;
       // the place ahead that the group walks to: the middle of three points of the way, so corners become round
       const ahead = q => q <= w.len || !g.next ? this.spot(w, g.dir, q, off(w)) : this.spot(g.next, g.ndir, q - w.len, off(g.next)), goal = () => { const a = ahead(g.s + .45), b = ahead(g.s + .95), c = ahead(g.s + 1.45); return [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3]; }; let ds = g.v * dt;
       if (ds > 0) { const last = g.next?.cross && !g.go ? w.len - .3 : 1e9; let q = goal(); for (let i = 0; i < 14 && g.s < last && Math.hypot(q[0] - g.x, q[1] - g.z) < AHEAD; i++) { g.s += .03; q = goal(); }
         const a = Math.atan2(-(q[1] - g.z), q[0] - g.x), d = Math.atan2(Math.sin(a - g.yaw), Math.cos(a - g.yaw)); if (Math.abs(d) > .9) ds *= .5; g.yaw += clamp(d * 3.4, -2.6, 2.6) * dt * Math.min(g.v / .8, 1); g.x += Math.cos(g.yaw) * ds; g.z -= Math.sin(g.yaw) * ds; if (g.s > last) g.s = last; }
+      if (slip && (g.v > .1 || Math.abs(slip) > 1)) { const q = clamp(slip, -.7, .7) * dt; g.x -= Z * q; g.z += C * q; }      // shoulder to shoulder: a short step to the side, or two would walk through each other in a narrow place
       g.moved = ds;
       if (g.s >= w.len - .001) { if (g.next) { if (w.cross) { add(R.busy, w.id, -1); } g.from = w.id; g.way = g.next; g.dir = g.ndir; g.s = Math.max(g.s - w.len, 0); g.go = false; this.choose(g); } else { g.dir = -g.dir; g.s = 0; this.choose(g); } }
       const h = this.high(g.way, g.dir, g.s), up = h > g.y ? 1 : -1; g.y = Math.abs(h - g.y) < .001 ? h : g.y + up * Math.min(Math.abs(h - g.y), Math.max(.35 * ds, .0005)); const e = this.edge(g.x, g.z); g.born += dt; g.fade = Math.min(clamp((e + .5) / 1.6, 0, 1), g.fade + dt * 1.5);

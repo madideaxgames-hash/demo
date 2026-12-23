@@ -1,6 +1,6 @@
 // The visitor's way: the whole towers -> a storey -> a flat with its card -> its place on the tower, the view from its balcony, a walk inside. Here are the choice, the card, the labels and every movement of the camera.
-import { list, num, onLang, lang, t as say } from '../engine/lang.js?v=ba7ae564';
-import { about, balconies, loadTable, planPicture, side, storeyMap } from './flats.js?v=ba7ae564';
+import { list, num, onLang, lang, t as say } from '../engine/lang.js?v=9a9caadd';
+import { about, balconies, loadTable, planPicture, side, storeyMap } from './flats.js?v=9a9caadd';
 
 const mix = (a, b, k) => a + (b - a) * k, near = a => Math.atan2(Math.sin(a), Math.cos(a)), soft = k => k * k * (3 - 2 * k), clamp = (x, a, b) => Math.min(Math.max(x, a), b), $ = id => document.getElementById(id);
 
@@ -31,7 +31,7 @@ export function makeHome({ core, towers, inside, glass }) {
     const S = kindOf(p), name = plan.towers[p.t].storeys[p.n], q = core.flats.on(p.t, p.n).length; $('floor').textContent = say('floor', { n: p.n + 1 }); $('facts').textContent = q ? say('storeyFacts', { t: p.t + 1, h: Math.round(plan.towers[p.t].y[p.n]), n: q }) + (S.terrace ? ' · ' + say('terraceToo') : '') : say('common', { t: p.t + 1, what: say(name === 'T2L' ? 'pavilion' : 'lounge') }); }
   function hint(on) { tagOn = on; tag.inert = !on || hintOn; }
   function choose(p, move = true) {
-    if (flat) close(); const was = pick; pick = p; towers.set(p?.n ? p : null); tagOn = !!p; tag.inert = !p; if (!p) { if (was && move && cam.position.distanceTo(ctl.target) < 60) flyTo(ctl.target.clone(), 70, .42); return; }
+    if (flat) close(); const was = pick; pick = p; link(); towers.set(p?.n ? p : null); tagOn = !!p; tag.inert = !p; if (!p) { if (was && move && cam.position.distanceTo(ctl.target) < 60) flyTo(ctl.target.clone(), 70, .42); return; }
     hintOn = false; tag.classList.remove('hint'); tagText(); $('up').disabled = p.n >= storeys(p.t) - 1; $('dn').disabled = p.n <= 0; if (!move) return; stopSpin();
     // nearer, a little from above, not through the other tower
     const w = where(p), d = V().subVectors(cam.position, ctl.target), l = d.length(), e = Math.asin(d.y / l), q = over(p, w); let h = Math.atan2(d.z, d.x); const s = near(h - q); if (Math.abs(s) < .85) h = q + (s < 0 ? -.85 : .85); if (!p.n) { h = bearing(clamp(Math.cos(h), -.5, .5), 1); flyTo(w, fit(26, 13), .24, h); return; }
@@ -104,12 +104,24 @@ export function makeHome({ core, towers, inside, glass }) {
     const keep = flat && flat.t === f.t && m === mode && same(Math.sign(f.n - flat.n) || 1)?.id === f.id; flat = f; pick = { t: f.t, n: f.n }; hintOn = false; tag.classList.remove('hint'); const eyes = m === 'view' || m === 'room'; if (!eyes) back = m; mode = m; core.wide = m === 'view'; towers.set(m === 'inside' || m === 'room' ? pick : null); rooms?.choose(f.id); link(); fill(); shown = !eyes; tag.classList.toggle('room', m === 'room'); box.inert = !shown; root.classList.toggle('card', shown); if (shown && !k) $('cBody').scrollTop = 0;
     if (eyes) { sight(); $('up').disabled = !same(1); $('dn').disabled = !same(-1); } hint(eyes); glass(); if (move) go(keep); }
   function close() { if (!flat) return; if (look) { mode = look.room ? 'inside' : back; go(); } flat = null; mode = null; shown = false; core.wide = false; rooms?.choose(null); tag.classList.remove('room'); box.inert = true; root.classList.remove('card'); link(); }
-  function link() { const u = new URL(location.href); if (flat) u.searchParams.set('flat', flat.id); else u.searchParams.delete('flat'); if (mode === 'room') u.searchParams.set('room', ''); else u.searchParams.delete('room'); history.replaceState(null, '', u); }
+  // The address says which flat is open. And every deeper level (1 a storey, 2 its flat, 3 a room or the balcony) is a step in the history of the browser, so its Back button goes out the same way and does not leave the site
+  // path: the levels that lie in the history, the last one is where we are; turning: we have gone back ourselves and wait for the browser
+  const LEVELS = q => Array.isArray(q?.path) && q.path.length ? q.path : [0], level = () => !flat ? pick ? 1 : 0 : mode === 'view' || mode === 'room' ? 3 : 2; let path = LEVELS(history.state), turning = 0;
+  function link() {
+    const u = new URL(location.href), n = level(), put = f => { try { history[f]({ path, pick, flat: flat?.id ?? '', mode }, '', u); } catch { /* some browsers allow only so many changes a minute */ } }; if (turning && performance.now() - turning < 1200) return; turning = 0;
+    if (flat) u.searchParams.set('flat', flat.id); else u.searchParams.delete('flat'); if (mode === 'room') u.searchParams.set('room', ''); else u.searchParams.delete('room');
+    if (n > path.at(-1)) { path = [...path, n]; put('pushState'); return; } if (n === path.at(-1)) { put('replaceState'); return; }
+    const rest = path.filter(x => x <= n), back = path.length - rest.length - (rest.at(-1) === n ? 0 : 1); path = rest.at(-1) === n ? rest : [...rest, n]; if (back) { turning = performance.now(); history.go(-back); } else put('replaceState'); }
+  addEventListener('popstate', e => {
+    if (turning) { turning = 0; link(); return; } path = LEVELS(e.state); const n = path.at(-1), was = level(), q = e.state;
+    if (n < was) { if (n === 2) leave(); else if (n === 1 && pick) choose({ t: pick.t, n: pick.n }); else if (pick) away(); }
+    else if (n > was) { const f = core.flats.get(q.flat); if (f && q.mode === 'room') { path = [...path.slice(0, -1).filter(x => x < 2), 2]; open(f); } else if (f) open(f, q.mode ?? 'inside'); else if (q.pick) choose(q.pick); }        // the Forward button; into a flat only to its card
+  });
   const bump = n => { const f = same(n); if (f && !look?.next && !(look?.room && look.wait)) open(f, mode); };
 
   // ------------------------------------------------------------------ inside a flat: a double tap on it or the button; the rooms are chosen in the panel below
   let waiting = false; async function enter() {
-    if (!flat || waiting || mode === 'room') return; const f = flat; waiting = true; const s = $('cIn').querySelector('span'), t0 = setTimeout(() => { s.textContent = say('loadingRooms'); }, 250); $('cIn').disabled = true; try { rooms ??= await inside; await rooms.room.load(f.id); } catch (e) { console.error(e); return; } finally { clearTimeout(t0); waiting = false; $('cIn').disabled = false; s.textContent = say('enter'); } if (flat !== f || mode === 'room') return; open(f, 'room'); }
+    if (!flat || waiting || mode === 'room') return; const f = flat; waiting = true; const s = $('cIn').querySelector('span'), t0 = setTimeout(() => { s.textContent = say('loadingRooms'); }, 250); $('cIn').disabled = true; try { rooms ??= await inside; await rooms.room.load(f.id); } catch (e) { console.warn(e.message); if (flat === f) { $('cPrice').textContent = say('noRooms'); clearTimeout($('cIn').late); $('cIn').late = setTimeout(() => { if (flat) state(); }, 5000); } return; } finally { clearTimeout(t0); waiting = false; $('cIn').disabled = false; s.textContent = say('enter'); } if (flat !== f || mode === 'room') return; open(f, 'room'); }
   let chips = []; const dir = (dx, dz) => { const a = rooms.room.world(0, 0), b = rooms.room.world(dx, dz); return Math.atan2(b.z - a.z, b.x - a.x); };
   function chipsFor(f) { const L = rooms.room.spots(f.id); chips = L.map(s => { const b = document.createElement('button'); b.textContent = say('s.' + s.name); b.onclick = () => { at = s.name; walk(s.at, dir(s.to[0] - s.at[0], s.to[1] - s.at[1]), s.dip - (tall() ? .1 : 0)); }; return { b, s }; }); $('rooms').replaceChildren(...chips.map(c => c.b)); at = L[0]?.name; if (look) look.at = null; }
   let at = ''; const stand = s => { if (!s) return; const e = V(...s.eye), d = V(...s.look).sub(e); look.p.copy(e); look.yaw = look.mid = Math.atan2(d.z, d.x); look.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); };

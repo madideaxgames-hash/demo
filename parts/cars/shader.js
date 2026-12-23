@@ -1,5 +1,5 @@
 // How a car looks: lacquer with a clear coat that mirrors the sky and the town, glass one sees through, lamps, wheels that roll and steer, the shade and the light on the road.
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=ba7ae564';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=9a9caadd';
 
 // a copy: iA place and turn round y; iC colour of the paint, how much of the car is there (it fades in at the edge of the town); iD angle of the wheels, steering, lean along the car, signs: 1 brake, 2 left, 4 right, 8 driver, 16 lamps stay off
 export const STRIDE = 12, ROWS = [['iA', 4, 0], ['iC', 4, 4], ['iD', 4, 8]];
@@ -82,11 +82,20 @@ void main(){ if(vO.w<.999&&h1(floor(gl_FragCoord.xy))>vO.w) discard; vec3 V=norm
   float frost=uSnow*.10*(1.-smoothstep(.0,.4,abs(N.y))); float d=length(cameraPosition-vP), fg=1.-exp(-d*uFog); o=vec4(mix(S,mix(hzn(-V),uVoid,.35),fg)+hzn(N)*frost,(tint?.30:.62)*(1.-F)*(1.-fg)*(1.-frost)); }`;
 
 // under and before every car: rgb is added to the picture, the picture itself is multiplied by a: below 1 the shade under the car, above 1 the light of the lamps on the road
-// iA place and turn; iC: half length, half width, light, brake
-export const SHADE_V = HEAD + `in vec3 position; in vec4 iA, iC; out vec2 vQ; flat out vec4 vF; out float vD;
-void main(){ float c=cos(iA.w), s=sin(iA.w); mat3 R=mat3(c,0,-s,0,1,0,s,0,c); vec2 q=vec2(mix(-iC.x-3.5,iC.x+(iC.z>.01?17.:1.2),position.x*.5+.5),position.y*(iC.z>.01?5.2:iC.y+1.2)); vec3 p=R*vec3(q.x,.014,q.y)+iA.xyz; vQ=q; vF=iC; vD=length(p-cameraPosition); p.y+=vD*.00045; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
-export const SHADE_F = HEAD + `in vec2 vQ; flat in vec4 vF; in float vD; out vec4 o;
-void main(){ vec2 d=abs(vQ)-vF.xy*vec2(.97,.93)+.35; float h=length(max(d,0.))+min(max(d.x,d.y),0.)-.35; float sh=1.-.80*(1.-smoothstep(-.42,.42,h))-.12*(1.-smoothstep(0.,1.1,h)); float on=uCarOn*vF.z; vec3 add=vec3(0.); float mul=0.;
-  if(on>.01){ float x=(vQ.x-vF.x)/16.; if(x>0.){ float b=0.; for(int i=-1;i<=1;i+=2){ float y=vQ.y-float(i)*vF.y*.68, w=.55+x*3.0; b+=smoothstep(w,w*.15,abs(y))*pow(max(1.-x,0.),1.7)*smoothstep(0.,.10,x); } mul=b*on*mix(1.2,2.6,uNight); add=vec3(1.,.90,.74)*b*on*.022*(1.+uWet); }
-    float t=-vQ.x-vF.x; if(t>-.2){ float r=smoothstep(3.4,0.,length(vec2(max(t,0.),vQ.y*.9)))*smoothstep(-.2,.15,t); add+=vec3(1.,.03,.015)*r*r*on*(.030+.13*vF.w); } }
-  o=vec4(add,sh*(1.+mul)); }`;
+// iA place and turn; iC: half length, half width, light, brake. At night the light reaches farther and stays readable from the air; on a wet road the lamps stand in it as long streaks towards the eye
+export const SHADE_V = HEAD + `in vec3 position; in vec4 iA, iC; out vec2 vQ; flat out vec4 vF; flat out vec2 vE; out float vD;
+void main(){ float c=cos(iA.w), s=sin(iA.w); mat3 R=mat3(c,0,-s,0,1,0,s,0,c); bool lit=iC.z>.01; vec2 q=vec2(mix(-iC.x-(lit?7.5:1.2),iC.x+(lit?mix(17.,24.,uLampOn):1.2),position.x*.5+.5),position.y*(lit?5.2:iC.y+1.2)); vec3 p=R*vec3(q.x,.014,q.y)+iA.xyz;
+  vQ=q; vF=iC; vE=((cameraPosition-iA.xyz)*R).xz; vD=length(p-cameraPosition); p.y+=vD*.00045; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;      // vE: the eye as the car sees it
+export const SHADE_F = HEAD + `uniform float uFog; in vec2 vQ; flat in vec4 vF; flat in vec2 vE; in float vD; out vec4 o;
+float streak(vec2 L){ vec2 q=vQ-L, e=normalize(vE-L); float a=dot(q,e), w=abs(q.x*e.y-q.y*e.x)/(.13+.05*max(a,0.)); return exp(-w*w)*smoothstep(-.1,.5,a)*exp(-max(a,0.)*.42); }
+void main(){ vec2 d=abs(vQ)-vF.xy*vec2(.97,.93)+.35; float h=length(max(d,0.))+min(max(d.x,d.y),0.)-.35; float sh=1.-.80*(1.-smoothstep(-.42,.42,h))-.12*(1.-smoothstep(0.,1.1,h)); float on=uCarOn*vF.z, n=uLampOn; vec3 add=vec3(0.); float mul=0.;
+  if(on>.01){ float side=smoothstep(5.2,3.6,abs(vQ.y)), m=vQ.x-vF.x; if(m>0.){ float x=m/mix(16.,23.,n), b=0.; for(int i=-1;i<=1;i+=2){ float y=vQ.y-float(i)*vF.y*.68, w=.55+m*.19; b+=smoothstep(w,w*.15,abs(y))*pow(max(1.-x,0.),1.7)*smoothstep(0.,1.6,m); }
+      mul=b*on*mix(1.2,1.5,uNight); add=vec3(1.,.90,.74)*b*on*(.022*(1.+uWet)+n*.034*(1.-.35*uWet)*exp(-m*.12)); }
+    float t=-vQ.x-vF.x; if(t>-.2){ float r=smoothstep(mix(3.4,6.5,n),0.,length(vec2(max(t,0.),vQ.y*mix(.9,1.5,n))))*smoothstep(-.2,mix(.15,1.3,n),t); add+=vec3(1.,.03,.015)*r*r*on*(.030+.13*vF.w+n*(.062+.07*vF.w))*(1.-.45*uWet*n); }
+    if(uWet*n>.01){ float f=max(vE.x-vF.x,0.), b=max(-vE.x-vF.x,0.); vec2 l=vec2(vF.x,vF.y*.70); if(m>0.&&f>0.) add+=vec3(1.,.93,.80)*(streak(l)+streak(l*vec2(1.,-1.)))*side*smoothstep(0.,6.,f)*uWet*n*vF.z*.9; if(t>0.&&b>0.) add+=vec3(1.,.035,.02)*(streak(-l)+streak(l*vec2(-1.,1.)))*side*smoothstep(7.4,4.5,t)*smoothstep(0.,6.,b)*uWet*n*vF.z*(.45+.9*vF.w); } }
+  o=vec4(add*exp(-vD*uFog),sh*(1.+mul)); }`;
+
+// the shine round every lamp that looks at the eye, by dusk and night only: a small bright core that never gets smaller than a few points of the picture, so a car is still read from half a kilometre
+// iA: the place, size (1 = a head lamp); iC: colour times strength
+export const SHINE_V = HEAD + `uniform float uFog; in vec3 position; in vec4 iA, iC; out vec2 vQ; out vec3 vC; void main(){ vec4 v=viewMatrix*vec4(iA.xyz,1.); float d=length(v.xyz), s=iA.w*(.24+.0050*d/projectionMatrix[1][1]*2.36)*(1.+.5*uRain); v.xy+=position.xy*s; v.z+=min(.5,d*.2); vQ=position.xy; vC=iC.rgb*uLampOn*exp(-d*uFog); gl_Position=projectionMatrix*v; }`;
+export const SHINE_F = HEAD + `in vec2 vQ; in vec3 vC; out vec4 o; void main(){ float d=length(vQ), h=max(1.-d,0.); o=vec4(vC*(exp(-d*d*22.)*2.+h*h*h*.10*(1.+.6*uRain)),1.); }`;

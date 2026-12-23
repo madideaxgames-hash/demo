@@ -1,19 +1,19 @@
 // The heart of every page: the drawing card, the uniforms all materials share, the scenes, sky, sun, lamps, seasons, rain, shadows and the frame.
 // It knows nothing about a project. The parts of a scene (parts/<name>/index.js) are built with it: build(core, options).
-import * as T from '../vendor/three.module.js?v=ba7ae564';
-import { OrbitControls } from '../vendor/OrbitControls.js?v=ba7ae564';
-import { makeMaterials } from './materials.js?v=ba7ae564';
-import { Pipeline } from './pipeline.js?v=ba7ae564';
-import { setTime } from './light.js?v=ba7ae564';
-import { bakeSky } from './skylight.js?v=ba7ae564';
-import { isLite, bakeNoise, breath } from './lite.js?v=ba7ae564';
-import { Season, NAMES, makeAir } from './season.js?v=ba7ae564';
-import { Around } from './around.js?v=ba7ae564';
-import { loadPack } from './pack.js?v=ba7ae564';
-import { makeFlats } from './flats.js?v=ba7ae564';
-import { honest } from './honest.js?v=ba7ae564';
-import { Field, ROW, ROWS, row } from './field.js?v=ba7ae564';
-import { SOLID_V, SOLID_F, DEPTH, KIND } from './solid.js?v=ba7ae564';
+import * as T from '../vendor/three.module.js?v=9a9caadd';
+import { OrbitControls } from '../vendor/OrbitControls.js?v=9a9caadd';
+import { makeMaterials } from './materials.js?v=9a9caadd';
+import { Pipeline } from './pipeline.js?v=9a9caadd';
+import { clockOf, setTime, sunOf } from './light.js?v=9a9caadd';
+import { bakeSky } from './skylight.js?v=9a9caadd';
+import { isLite, bakeNoise, breath } from './lite.js?v=9a9caadd';
+import { Season, NAMES, makeAir } from './season.js?v=9a9caadd';
+import { Around } from './around.js?v=9a9caadd';
+import { bytes, early, json, loadPack, picture } from './pack.js?v=9a9caadd';
+import { makeFlats } from './flats.js?v=9a9caadd';
+import { honest } from './honest.js?v=9a9caadd';
+import { Field, ROW, ROWS, row } from './field.js?v=9a9caadd';
+import { SOLID_V, SOLID_F, DEPTH, KIND } from './solid.js?v=9a9caadd';
 export { T, Field, ROW, ROWS, row, KIND };
 
 // a box as geometry for solid.js: size, middle, kind, linear colour
@@ -25,20 +25,22 @@ const v = x => ({ value: x }), V3 = (...a) => new T.Vector3(...a);
 // the piece of the city that gets the fine light: middle, axes and size, metres (the same for all projects on this piece)
 const TILE = { size: [391.95, 300.36], east: [.9973343, .0729676], south: [-.0729789, .9973335] };
 
-export async function makeCore({ canvas, project = 'aphelion', tile = TILE, ring = 0 }) {
-  const Q = new URLSearchParams(location.search), base = new URL(`../projects/${project}/`, import.meta.url), plan = await (await fetch(new URL('plan.json', base), { cache: 'no-cache' })).json();
+// first(lite): the files the page wants at the start, all asked for at once; told(x): how many of them are here, 0..1
+export async function makeCore({ canvas, project = 'aphelion', tile = TILE, ring = 0, first = null, told = () => {} }) {
+  const Q = new URLSearchParams(location.search), base = new URL(`../projects/${project}/`, import.meta.url), at = file => new URL(file, base).href, planned = json(at('plan.json')); planned.catch(() => {});
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); renderer.autoClear = false; renderer.info.autoReset = false; renderer.setClearColor(0, 0); renderer.sortObjects = true;
   const dim = honest(renderer.getContext()); if (dim < 1) { document.documentElement.classList.add('dim'); document.documentElement.style.setProperty('--undim', (1 / dim).toFixed(3)); }       // a dark theme that darkens pictures
   const lite = isLite(renderer), [W, H] = tile.size, E = tile.east, S = tile.south, nw = [-(E[0] * W + S[0] * H) / 2, -(E[1] * W + S[1] * H) / 2]; document.documentElement.classList.toggle('lite', lite);
+  const soon = (list, told) => early(list.map(at), told), begun = first ? Promise.resolve(first(lite)).then(l => soon(l, told)) : Promise.resolve(); begun.catch(() => {}); const plan = await planned;
   const blank = (r, g, b, a) => { const t = new T.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
-  const u = { uTime: v(0), uNight: v(0), uLampOn: v(0), uOrigin: v(V3(-201.625, 0, 0)), uSunDir: v(V3(0, 1, 0)), uSunCol: v(V3()), uZenith: v(V3()), uHorizon: v(V3()), uBounce: v(V3()), uAway: v(V3()), uSunAt: v(V3(0, 1, 0)), uClouds: v(0), uVoid: v(V3()), uGlow: v(V3()),
+  const u = { uTime: v(0), uNight: v(0), uLampOn: v(0), uOrigin: v(V3(-201.625, 0, 0)), uSunDir: v(V3(0, 1, 0)), uSunCol: v(V3()), uZenith: v(V3()), uHorizon: v(V3()), uBounce: v(V3()), uAway: v(V3()), uSunAt: v(V3(0, 1, 0)), uClouds: v(0), uVoid: v(V3()), uClear: v(new T.Vector4(1, 1, 1, 5)), uGlow: v(V3()),
     uTile: v(new T.Vector4(nw[0], nw[1], W, H)), uTileAxis: v(new T.Vector4(E[0], E[1], S[0], S[1])), uShadow: v(null), uShadowDyn: v(null), uShadowMat: v(new T.Matrix4()), uShadowPx: v(new T.Vector2()),
     uMask: v(blank(0, 0, 0, 0)), uLampGrid: v(null), uLampData: v(null), uGrid: v(V3()), uFog: v(.0005), uHaze: v(2400), uWinGlow: v(1.9), uLit: v(.42), uWind: v(1), uMoonDir: v(V3(-.52, .60, .48).normalize()), uDisc: v(1), uInvVP: v(new T.Matrix4()),
     uSkyA: v(null), uSkyB: v(null), uAmb: v(V3(1.42, 1.05, .65)), uRefl: v(null), uReflMat: v(null), uReflOn: v(1), uRain: v(0), uWet: v(0), uSnow: v(0), uFall: v(0), uBare: v(0), uPile: v(0), uCarOn: v(0), uNoise: v(null), uFbm: v(null), uShadowFar: v(null), uFarMat: v(new T.Matrix4()), uPool: v(blank(0, 0, 0, 0)), uRing: v(ring), uLampTop: v(100), uSiteAx: v(new T.Vector4(1, 0, 0, 1)), uSiteR: v([new T.Vector4(0, 1e5, 0, 0), new T.Vector4(0, 1e5, 0, 0)]) };
   const pipe = new Pipeline(renderer, u, lite), mat = makeMaterials(u, lite), look = {}; if (lite) bakeNoise(renderer, u); u.uRefl.value = pipe.refl.texture; u.uReflMat.value = pipe.reflMat; const mk = mat.mk;
   const scenes = Object.fromEntries(['main', 'refl', 'ground', 'twin', 'shSt', 'shDy', 'shFar'].map(k => { const s = new T.Scene(); s.matrixWorldAutoUpdate = false; return [k, s]; })), { main, refl, shSt, shDy, shFar } = scenes;
   for (const t of [pipe.shadow, pipe.shadowDyn, pipe.shadowFar]) { renderer.setRenderTarget(t); renderer.clear(); }
-  const texture = (file, o = {}) => new Promise((ok, no) => new T.TextureLoader().load(new URL('assets/' + file, base).href, t => { Object.assign(t, { flipY: false, colorSpace: T.NoColorSpace, ...o }); t.needsUpdate = true; ok(t); }, undefined, no));
+  const texture = async (file, o = {}) => { const t = new T.Texture(await picture(at('assets/' + file))); Object.assign(t, { flipY: false, colorSpace: T.NoColorSpace, ...o }); t.needsUpdate = true; return t; };
 
   // one interleaved buffer for the copies; attributes by [name, size, offset]
   const inst = (geo, data, stride = ROW, attrs = ROWS, dynamic = false) => {
@@ -54,7 +56,7 @@ export async function makeCore({ canvas, project = 'aphelion', tile = TILE, ring
   // street lamps and other lights that shine on things: { p: [x, y, z], r: reach, c: [r, g, b], cone: 1 shines down, glow: size of the halo }; not more than 250
   const lights = [], quad = new T.BufferGeometry(); quad.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   function shine() {
-    const l = lights.slice(0, 250), n = Math.max(l.length, 1), a = new Float32Array(n * 8), gd = new Float32Array(n * 8); if (lights.length > 250) console.warn('more than 250 lights:', lights.length); l.forEach((q, i) => { a.set([...q.p, q.r], i * 4); a.set([...q.c, q.cone ?? 0], (n + i) * 4); const m = Math.max(...q.c); gd.set([...q.p, q.glow ?? 0, ...q.c.map(x => x / m * (q.cone ? 2.4 : 1.6)), 1], i * 8); });
+    const l = lights.slice(0, 250), n = Math.max(l.length, 1), a = new Float32Array(n * 8), gd = new Float32Array(n * 8); if (lights.length > 250) console.warn('more than 250 lights:', lights.length); l.forEach((q, i) => { a.set([...q.p, q.r], i * 4); a.set([q.c[0] * .66, q.c[1] * .53, q.c[2] * .42, q.cone ?? 0], (n + i) * 4); const m = Math.max(...q.c); gd.set([...q.p, q.glow ?? 0, ...q.c.map((x, j) => x / m * [1, .82, .62][j] * (q.cone ? 2.2 : 1.5)), 1], i * 8); });
     const t = new T.DataTexture(a, n, 2, T.RGBAFormat, T.FloatType); t.needsUpdate = true; u.uLampData.value = t; u.uLampTop.value = l.reduce((m, q) => Math.max(m, q.p[1] + q.r * (q.cone ? .053 : 1)), 0);
     const cs = 4, gx = Math.ceil(W / cs), gy = Math.ceil(H / cs), b = new Uint8Array(gx * 2 * gy * 4).fill(255); u.uGrid.value.set(gx, gy, 0);
     for (let y = 0; y < gy; y++) for (let x = 0; x < gx; x++) { const px = nw[0] + E[0] * (x + .5) * W / gx + S[0] * (y + .5) * H / gy, pz = nw[1] + E[1] * (x + .5) * W / gx + S[1] * (y + .5) * H / gy, near = [];
@@ -64,7 +66,7 @@ export async function makeCore({ canvas, project = 'aphelion', tile = TILE, ring
 
   // rain, snow, falling leaves
   const card = () => { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', quad.attributes.position); g.instanceCount = 0; return g; }, ru = { uBoxR: v(new T.Vector4(0, 0, 0, 30)), uPxl: v(.001) }, su = { uBoxR: v(new T.Vector4(0, 0, 0, 30)), uPxl: ru.uPxl };
-  const drops = add(card(), mat.rain(ru), main, 30), splash = add(card(), mat.splash(su), main, 25), season = new Season(u, 0), air = makeAir({ mat, card, add, main, lite }), fwd = V3(); let rainOn = Q.has('rain'), rainK = rainOn ? 1 : 0, wetK = rainK, time = +(Q.get('t') ?? 16.4), play = false;
+  const drops = add(card(), mat.rain(ru), main, 30), splash = add(card(), mat.splash(su), main, 25), season = new Season(u, 0), air = makeAir({ mat, card, add, main, lite }), fwd = V3(); let rainOn = Q.has('rain'), rainK = rainOn ? 1 : 0, wetK = rainK, time = +(Q.get('t') ?? 14.72), play = false;
   const applyTime = t => { time = ((t % 24) + 24) % 24; setTime(time, u, look, u.uRain.value, season.light); };
   function rainStep(dt, d) {
     const a = rainK; rainK = Math.min(Math.max(rainK + (rainOn ? dt : -dt) / 2.5, 0), 1); wetK = Math.min(Math.max(wetK + (rainOn ? dt / 5 : rainK > 0 ? 0 : -dt / 22), 0), 1); u.uRain.value = rainK * rainK * (3 - 2 * rainK); const cold = season.light.snow, w = wetK * wetK * (3 - 2 * wetK), warm = Math.min(Math.max(1 - cold * 1.6, 0), 1); u.uWet.value = w * warm; u.uPile.value = w * cold; if (a !== rainK) applyTime(time);
@@ -98,7 +100,8 @@ export async function makeCore({ canvas, project = 'aphelion', tile = TILE, ring
   const size = () => { const w = Math.max(innerWidth, 2), h = Math.max(innerHeight, 2); renderer.setPixelRatio(scale); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); pipe.resize(Math.floor(w * scale), Math.floor(h * scale)); for (const f of sized) f(); };
   let inner = false;
   const core = { T, Q, lite, dim, u, mat, mk, plan, site, box, flats: makeFlats(plan, site), stage: null, base, renderer, pipe, look, ...scenes, scenes, add, inst, upload, fields, solid, solidDepth, plain, plainDepth, def, rand, lights, quad, cam, ctl, season, steps, movers: [], setRing, glass, get around() { return around; }, tile: { W, H, E, S, nw }, texture, breath: () => breath(renderer), ROW, ROWS, row, KIND, wide: false, drive: null, wantsMirror: () => !mirrors.length || mirrors.some(f => f(cam)), waterY: plan.site.water_y,
-    load: (name, moved) => loadPack(new URL('assets/' + name, base).href, moved), field: o => new Field(core, o), get frustum() { return fr; }, get time() { return time; }, setTime: applyTime, set play(x) { play = x; }, get play() { return play; }, rain(on, now) { rainOn = !!on; if (now) rainK = wetK = on ? .999 : .001; }, setSeason(i, now) { season.go(i, now ? 1 : 0); if (now) season.busy = 9; },
+    // files of the project, asked for again when they do not come; early: they are wanted soon, begun: all files of the start are here. later: a promise of the page, what does not belong to the first picture waits for it
+    load: name => loadPack(at('assets/' + name)), json: file => json(at(file)), bytes: file => bytes(at(file)), early: list => soon(list), begun, later: null, field: o => new Field(core, o), get frustum() { return fr; }, get time() { return time; }, setTime: applyTime, get clock() { return clockOf(time, season.light); }, set clock(c) { applyTime(sunOf(c, season.light)); }, set play(x) { play = x; }, get play() { return play; }, rain(on, now) { rainOn = !!on; if (now) rainK = wetK = on ? .999 : .001; }, setSeason(i, now) { season.go(i, now ? 1 : 0); if (now) season.busy = 9; },
     shadowsChanged() { dirty = true; farKey.set(0, 0, 0); }, // moving: true while parts move that the glass mirrors
     set moving(x) { busy = x; }, tall(t, points = []) { top = t; tops = points.map(p => V3(...p)); }, view(at, from) { cam.position.set(...from); ctl.target.set(...at); ctl.update(); }, size, onSize(f) { sized.push(f); }, get scale() { return scale; }, set scale(x) { scale = x; size(); }, get raining() { return rainOn; },
     // a part that has been built: its lights, its step and its word about the mirror of the water

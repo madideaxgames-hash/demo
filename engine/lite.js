@@ -1,11 +1,13 @@
 // Tablets and phones: the same city and the same light, drawn cheaper. ?q=lite and ?q=full choose by hand.
-import * as T from '../vendor/three.module.js?v=ba7ae564';
-import { NOISE } from './glsl.js?v=ba7ae564';
+import * as T from '../vendor/three.module.js?v=9a9caadd';
+import { NOISE } from './glsl.js?v=9a9caadd';
 
 export function isLite(r) {
   const q = new URLSearchParams(location.search).get('q'); if (q) return q === 'lite';
   const g = r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER));
-  return navigator.maxTouchPoints > 0 && /adreno|mali|powervr|apple|xclipse|immortalis|maleoon|videocore/i.test(n);
+  if (navigator.maxTouchPoints > 0 && /adreno|mali|powervr|apple|xclipse|immortalis|maleoon|videocore/i.test(n)) return true;
+  // the graphics built into a processor (and a computer without any): the full city would have to be drawn with half the points there. Not the cards of their own, Intel Arc A and B with a number and Radeon RX or Pro
+  return /intel/i.test(n) && !/arc\W.*\b[ab]\d{3}/i.test(n) || /radeon/i.test(n) && !/radeon.*\b(rx|pro|vii|r[579]|hd)\b/i.test(n) || /swiftshader|llvmpipe|basic render/i.test(n);
 }
 
 // While the city is being built the loading screen must stay alive: after each 25 ms of work the card is let finish and the browser draws

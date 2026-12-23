@@ -69,11 +69,11 @@
 <div id="tip" role="tooltip" hidden></div>
 <script>if (/SamsungBrowser/.test(navigator.userAgent)) document.documentElement.classList.add('dark');   // its dark theme repaints light pages and tells nobody</script>
 <script type="module">
-import './app/words.js?v=ba7ae564';
-import { BASE, STATUS, columns, flatList, loadPlan, loadTable, short, side } from './app/flats.js?v=ba7ae564';
-import { lang, locale, makeMenu, onLang, page, t as tx } from './engine/lang.js?v=ba7ae564';
-import { date, land as nameOf, num, span as time } from './app/words_stats.js?v=ba7ae564';
-import { FLOORS as BOARDS, LISTS, NAMES, PARTS, PATTERNS, known } from './parts/interiors/choices.js?v=ba7ae564';
+import './app/words.js?v=9a9caadd';
+import { BASE, STATUS, columns, flatList, loadPlan, loadTable, short, side } from './app/flats.js?v=9a9caadd';
+import { lang, locale, makeMenu, onLang, page, t as tx } from './engine/lang.js?v=9a9caadd';
+import { date, land as nameOf, num, span as time } from './app/words_stats.js?v=9a9caadd';
+import { FLOORS as BOARDS, LISTS, NAMES, PARTS, PATTERNS, known } from './parts/interiors/choices.js?v=9a9caadd';
 const $ = id => document.getElementById(id), el = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 // a spot of a colour from the style: Samsung's browser repaints the backgrounds of a page at night, but not a canvas
 const ink = (name, c = '') => { const e = el('canvas', { width: 1, height: 1, className: c }), g = e.getContext('2d'); g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); g.fillRect(0, 0, 1, 1); return e; };
@@ -90,7 +90,7 @@ const secret = { get key() { try { return localStorage.getItem('aphelion-arch-st
 async function get() {
   if (sample) { const site = example(); return { home: null, site, choices: { site: chosen(site) } }; }
   if (away) { const r = await (await fetch(url, { method: 'POST', body: JSON.stringify({ read: secret.key, country: true, choices: true }) })).json(); if (!r.rows) throw Object.assign(Error(tx('silent')), { door: r.error === 'wrong key' }); return { home: null, site: r.rows, choices: { site: r.choices ?? [] } }; }
-  const r = await fetch(url), d = await r.json(); if (!r.ok) throw Error(tx('silent')); return d;
+  const r = await fetch(url), d = await r.json(); if (!r.ok) throw Error(tx(r.status === 403 ? 'onlyHere' : 'silent')); return d;
 }
 let said = 0; const updated = () => say(tx('updated', { t: new Date(said).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) })), noteText = () => { $('note').textContent = sample ? tx('sample') + (url ? '' : ' ' + tx('notYet')) : data.error ? tx('offline') : ''; };
 async function load() {

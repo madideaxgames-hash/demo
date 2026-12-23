@@ -1,6 +1,6 @@
 // The rooms of one flat type: loads what build.py wrote and puts all its furniture into one mesh for the walk and one for the storey seen from above (cut open at 1.5 m).
 // Everything is in the frame of the flat (metres of plan.json); cut.js and room.js bring it into the world.
-import * as T from '../../vendor/three.module.js?v=ba7ae564';
+import * as T from '../../vendor/three.module.js?v=9a9caadd';
 
 const CAP = [.042, .037, .032], WHOLE = /^(floor_lamp|plant|vase|table_lamp|office_chair|umbrella|planter|out_|lounger|fire)/, SPARSE = /^(decor|vase|plant|planter|pendant|wardrobe_open|coat_wall|umbrella|table_|floor_lamp|shower|towel|basin|toilet|office|bar_stool|nightstand|lounge|fire|out_|curtain|hall_bench|bench|desk|kids_shelf|coffee|side_table|dining_chair)/;
 // whose colour follows the choice of the finish: 1 sofa, 2 chairs and cushions, 3 curtains (finish.js)
@@ -50,7 +50,7 @@ const shell = (pack, name) => {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('aN', new T.BufferAttribute(pack.arr(name + '.n'), 4)); g.setAttribute('aL', new T.BufferAttribute(pack.arr(name + '.l'), 4)); g.setAttribute('aS', new T.BufferAttribute(pack.arr(name + '.s'), 2)); g.setIndex(new T.BufferAttribute(pack.arr(name + '.i'), 1)); return g; };
 
 // the picture of the light, one byte a point
-async function sheet(core, file) { const b = await (await fetch(new URL('assets/' + file, core.base), { cache: 'no-cache' })).blob(), p = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new T.Texture(p); Object.assign(t, { flipY: false, premultiplyAlpha: false, colorSpace: T.NoColorSpace, format: T.RedFormat, type: T.UnsignedByteType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false, unpackAlignment: 1 }); t.needsUpdate = true; return t; }
+async function sheet(core, file) { const b = new Blob([await core.bytes('assets/' + file)], { type: 'image/webp' }), p = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new T.Texture(p); Object.assign(t, { flipY: false, premultiplyAlpha: false, colorSpace: T.NoColorSpace, format: T.RedFormat, type: T.UnsignedByteType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false, unpackAlignment: 1 }); t.needsUpdate = true; return t; }
 
 export const PARTS = ['skyW', 'skyS', 'skyE', 'ground', 'sunW', 'sunS', 'sunE', 'lamp', 'always', 'open', 'floor', 'wall', 'lampfloor', 'lampwall'], AIRS = 13;
 // where the mirrors hang: middle of the glass, the way it looks (x, z), half its size
@@ -58,6 +58,8 @@ function mirrors(F, rows) {
   return rows.filter(q => q.n.startsWith('mirror')).map(q => { const g = F.geo(q.n + '.1'), P = g.attributes.position.array, N = g.attributes.aN.array, lo = [9, 9, -9], hi = [-9, -9, -9]; for (let i = 0; i < P.length / 3; i++) if (N[i * 4 + 3] === 12 && N[i * 4 + 2] > 110) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], P[i * 3 + a]); hi[a] = Math.max(hi[a], P[i * 3 + a]); }
     const c = Math.cos(q.a), s = Math.sin(q.a), x = (lo[0] + hi[0]) / 2, z = hi[2]; return { room: q.r, at: [c * x + s * z + q.p[0], (lo[1] + hi[1]) / 2 + q.p[1], -s * x + c * z + q.p[2]], n: [s, c], half: [(hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2] }; }); }
 
+export const filesOf = kind => [`assets/interiors_${kind}.json`, `assets/interiors_${kind}.bin`, `assets/interiors_${kind}.webp`];
+// a type is loaded once; when it did not come, the next one who needs it asks again
 const loaded = new Map();
 export const loadFlat = (core, F, kind) => loaded.get(kind) ?? (loaded.set(kind, (async () => {
   const pack = await core.load('interiors_' + kind), D = pack.meta.data, light = await sheet(core, `interiors_${kind}.webp`), S = D.sheet, hall = !!D.hall, no = hall ? -1 : D.rooms.length - 1;        // a hall (halls.py) has no balcony, no windows of its own and nobody walks there
@@ -71,4 +73,4 @@ export const loadFlat = (core, F, kind) => loaded.get(kind) ?? (loaded.set(kind,
     get walk() { return once('walk', () => shell(pack, 'walk')); }, get cut() { return once('cut', () => shell(pack, 'cut')); },
     get cutThings() { return once('cutThings', () => merge(F, inside, lod, D.cut, trim, hall)); }, get cutOut() { return hall ? null : once('cutOut', () => merge(F, outside, lod, D.cut)); },
     get things() { return once('things', () => merge(F, D.rows, () => core.lite ? 1 : 0, 0, trim)); }, get thingsFar() { return core.lite ? this.things : once('thingsFar', () => merge(F, D.rows, () => 1, 0, trim)); } };
-})()), loaded.get(kind));
+})().catch(e => { loaded.delete(kind); throw e; })), loaded.get(kind));

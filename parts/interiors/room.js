@@ -1,10 +1,10 @@
 // The walk inside a flat. The city is not drawn then: it is photographed from the place of the visitor into a cube, and again when the light or the weather changes. Drawn through core.stage.
 // The light is baked in parts (light.py); they are mixed by the hour, the weather and the season with the colours the photograph has on each side. The sun itself, the mirrors and the polished floor are real.
-import * as T from '../../vendor/three.module.js?v=ba7ae564';
-import { AIR, DEVELOP, FINISH_GLSL, HEAD, LIGHT, SKIN, SURFACE } from './look.js?v=ba7ae564';
-import { FINISH } from './finish.js?v=ba7ae564';
-import { PARTS } from './data.js?v=ba7ae564';
-import { navigator, WIDTH } from './navigate.js?v=ba7ae564';
+import * as T from '../../vendor/three.module.js?v=9a9caadd';
+import { AIR, DEVELOP, FINISH_GLSL, HEAD, LIGHT, SKIN, SURFACE } from './look.js?v=9a9caadd';
+import { FINISH } from './finish.js?v=9a9caadd';
+import { PARTS } from './data.js?v=9a9caadd';
+import { navigator, WIDTH } from './navigate.js?v=9a9caadd';
 
 const EYE = 1.58, HC = 3, DAY = 12.5, LAMP = 2.9, v = x => ({ value: x }), V3 = (...a) => new T.Vector3(...a), sat = x => Math.min(Math.max(x, 0), 1), soft = k => { k = sat(k); return k * k * (3 - 2 * k); };
 // everything is computed in the frame of the flat: uEyeL, uSunL are the eye and the sun there
@@ -149,7 +149,8 @@ export function makeRoom(core, load, { towers, cut } = {}) {
   const person = new T.PerspectiveCamera(90, 1), size1 = V3(); function usual(c) { c.matrixWorld.decompose(person.position, person.quaternion, size1); person.near = c.near; person.far = c.far; person.updateProjectionMatrix(); person.updateMatrixWorld(); return person; }
   let photographing = false; function shoot(c, target) {
     const e = usual(c); photographing = true; core.frustum.setFromProjectionMatrix(m4.multiplyMatrices(e.projectionMatrix, e.matrixWorldInverse)); const undo = towers?.bare?.(flat.t); for (const f of core.steps) f(0, e); for (const f of core.fields) f.step(e, core.frustum); const hide = undo ? [] : towerThings();
-    if (cut) for (const k of cut.kinds.values()) for (const g of k.parts) for (const o of g.userData.objs) if (o.visible) hide.push(o);        // the open storey stays on the screen while the visitor flies to it, but not in the photograph for (const o of core.main.children) if (o.renderOrder >= 25 && o.visible) hide.push(o);
+    if (cut) for (const k of cut.kinds.values()) for (const g of k.parts) for (const o of g.userData.objs) if (o.visible) hide.push(o);        // the open storey stays on the screen while the visitor flies to it, but not in the photograph
+    for (const o of core.main.children) if (o.renderOrder >= 25 && o.visible) hide.push(o);        // rain and snow in the air are not in the photograph, they would hang there
     for (const o of hide) o.visible = false; const w = u.uReflOn.value; u.uReflOn.value = 0; pipe.onCamera(c); r.setRenderTarget(target); r.clear(); r.render(core.main, c); r.setRenderTarget(null); u.uReflOn.value = w; for (const o of hide) o.visible = true; undo?.(); photographing = false; }
   // the seasons, the rain, the shadows and the mirrors of the city go on although it is not seen: its frame without the picture. far: with the shadows of the whole piece
   function unseen(dt, wide) {
@@ -171,7 +172,7 @@ export function makeRoom(core, load, { towers, cut } = {}) {
     const free = t1 > t0 ? .06 : 1, col = u.uSunCol.value, f = FINISH.uFm.value; [-L.x, L.z, L.x].forEach((n, i) => { const k = n > .02 ? Math.min(Math.max(HC * n / e - 1.9, 0) / 1.7, 1.6) * e * free * (1 - .45 * u.uClouds.value) : 0; q.uStrip.value[i].set(col.x * f.x * k, col.y * f.y * k, col.z * f.z * k); }); }
   // the light of this minute; on a rainy day somebody has switched the lamps on
   function develop() { const q = d.own.dev.uniforms, K = LAMP / Math.max(base().exposure, .2); s.uLampIn.value = Math.max(u.uLampOn.value, .62 * soft(u.uRain.value * 1.4)); q.uLampA.value = s.uLampIn.value * K; q.uLampB.value = K * 1.3; strips(q); s.uOutK.value = d.out / DAY; const w = r.getRenderTarget(); r.setRenderTarget(d.own.lit); r.render(d.own.pass, rt.light); r.setRenderTarget(w); }
-  const base = () => core.look, look = () => { const l = core.look; return { ...l, exposure: l.exposure * EYES.now, ao: l.ao * .5, contrast: l.contrast + .04 }; };
+  const base = () => core.look, look = () => { const l = core.look; return { ...l, exposure: l.exposure * EYES.now, ao: l.ao * .5, contrast: l.contrast + .04, warm: 0 }; };
 
   // ------------------------------------------------------------------ pictures for the mirrors
   const eye = c => { s.uEyeL.value.copy(toLocal(fw.setFromMatrixPosition(c.matrixWorld))); s.uUnproject.value.copy(c.projectionMatrixInverse).premultiply(q4.extractRotation(c.matrixWorld)); };

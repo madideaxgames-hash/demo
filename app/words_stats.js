@@ -1,12 +1,12 @@
 // The texts of the statistics (stats.html) in English, Russian and Kazakh; see lang.js.
-import { add, lang, locale, num, t } from '../engine/lang.js?v=ba7ae564';
-import { COUNTRIES, DAYS, MONTHS } from '../engine/names_kk.js?v=ba7ae564';
+import { add, lang, locale, num, t } from '../engine/lang.js?v=9a9caadd';
+import { COUNTRIES, DAYS, MONTHS } from '../engine/names_kk.js?v=9a9caadd';
 add({
   statistics: ['Statistics', 'Статистика', 'Статистика'], openCity: ['Open the 3D city', 'Открыть 3D-город', '3D қаланы ашу'], apartments: ['Apartments', 'Квартиры', 'Пәтерлер'], csv: ['Download for Excel', 'Скачать для Excel', 'Excel үшін жүктеп алу'], internet: ['On the internet', 'В интернете', 'Интернетте'],
   loading: ['Loading', 'Загрузка', 'Жүктелуде'], updated: ['Updated at {t}', 'Обновлено в {t}', 'Жаңартылған уақыты: {t}'],
   keyName: ['The key of the statistics', 'Ключ статистики', 'Статистика кілті'], keyHint: ['Paste the key here', 'Вставьте ключ сюда', 'Кілтті осында қойыңыз'], showIt: ['Show', 'Показать', 'Көрсету'], checking: ['Checking…', 'Проверка…', 'Тексерілуде…'],
   keyEmpty: ['Paste the key into the field first.', 'Сначала вставьте ключ в поле.', 'Алдымен кілтті өріске қойыңыз.'], keyWrong: ['This key does not fit. Copy all of it, 24 characters, and try again.', 'Этот ключ не подходит. Скопируйте его целиком, 24 символа, и попробуйте ещё раз.', 'Бұл кілт сәйкес келмейді. Оны толық, 24 таңбасын көшіріп, қайталап көріңіз.'],
-  offline: ['No connection to the statistics. Try again in a minute.', 'Нет связи со статистикой. Попробуйте через минуту.', 'Статистикамен байланыс жоқ. Бір минуттан кейін қайталап көріңіз.'], silent: ['The server does not answer', 'Сервер не отвечает', 'Сервер жауап бермейді'],
+  offline: ['No connection to the statistics. Try again in a minute.', 'Нет связи со статистикой. Попробуйте через минуту.', 'Статистикамен байланыс жоқ. Бір минуттан кейін қайталап көріңіз.'], onlyHere: ['The statistics open only on the computer where the server runs', 'Статистика открывается только на компьютере, где запущен сервер', 'Статистика тек сервер іске қосылған компьютерде ашылады'], silent: ['The server does not answer', 'Сервер не отвечает', 'Сервер жауап бермейді'],
   sample: ['This is an example with random numbers, not real visitors.', 'Это пример со случайными числами, а не настоящие посетители.', 'Бұл — кездейсоқ сандары бар үлгі, нақты келушілер емес.'], notYet: ['Real visits are not collected on this site yet.', 'Настоящие визиты на этом сайте пока не считаются.', 'Бұл сайтта нақты кірулер әзірге жиналмайды.'],
   period: ['Period', 'Период', 'Кезең'], compared: ['What is compared', 'Что сравнивать', 'Нені салыстыру'], where: ['Where the visitors came', 'Откуда посетители', 'Келушілер қайдан'], today: ['Today', 'Сегодня', 'Бүгін'], week: ['7 days', '7 дней', '7 күн'], month: ['30 days', '30 дней', '30 күн'], all: ['All time', 'Всё время', 'Барлық уақыт'],
   views: ['Views', 'Просмотры', 'Қаралым'], timeName: ['Time', 'Время', 'Уақыт'], site: ['Public site', 'Сайт', 'Сайт'], homeNet: ['Home network', 'Домашняя сеть', 'Үй желісі'], visits: ['Visits', 'Визиты', 'Кірулер'],

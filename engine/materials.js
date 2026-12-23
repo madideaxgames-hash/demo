@@ -1,6 +1,6 @@
 // The city's materials. The facade, road and roof code follows unreal/scripts/facade_kit.py and road_materials.py.
-import * as T from '../vendor/three.module.js?v=ba7ae564';
-import { HEAD, LIGHT, WINDOW, WATER } from './glsl.js?v=ba7ae564';
+import * as T from '../vendor/three.module.js?v=9a9caadd';
+import { HEAD, LIGHT, WINDOW, WATER } from './glsl.js?v=9a9caadd';
 
 // pale paints fade in the sun, strong ones keep their colour
 const PALE = `vec3 pale(vec3 c){ float h=max(c.r,max(c.g,c.b)), s=(h-min(c.r,min(c.g,c.b)))/max(h,.001); return mix(c,dot(c,vec3(.3,.6,.1))*vec3(1.02,1.,.965),.22*(1.-smoothstep(.40,.62,s))); }
@@ -382,15 +382,20 @@ void main(){ float i=float(gl_InstanceID); float t=uTime*(2.6+h1(vec2(i,2.))*1.2
 const SPLASH_F = HEAD + `in vec2 vQ; in vec3 vC; out vec4 o; void main(){ vec2 q=vec2(abs(vQ.x),vQ.y); float a=smoothstep(.16,.0,length(q-vec2(.62,.62)))+smoothstep(.13,.0,length(q-vec2(.25,.86))); a*=.7; o=vec4(vC*a,1.); }`;
 const SKY_V = HEAD + `in vec3 position; out vec3 vD; uniform mat4 uInvVP; void main(){ vec4 a=uInvVP*vec4(position.xy,1.,1.); vD=a.xyz/a.w-cameraPosition; gl_Position=vec4(position.xy,.99999,1.); }`;
 const SKY_F = HEAD + LIGHT + `in vec3 vD; out vec4 o; uniform vec3 uMoonDir; uniform float uDisc; uniform sampler2D uSkyPic;
-// clouds: a panorama (tools/web_sky.py): how much they cover, their light with the sun low in the east, high, low in the west
+// clouds: a panorama (arch/tools/sky.py): how much they cover, their light with the sun low in the east, high, low in the west
 vec3 clouds(vec3 c, vec3 d){ vec4 q=textureLod(uSkyPic,vec2(atan(d.z,d.x)/6.28319+uTime*.00016,pow(clamp(asin(min(d.y,1.))/1.5708,0.,1.),.6)*.998+.001),0.); if(q.r<.003) return c;
   float low=1.-smoothstep(.12,.55,uSunAt.y), l=mix(q.b,uSunAt.x>0.?q.g:q.a,low), s=max(dot(d,uSunAt),0.); vec3 h=hzn(d);
   vec3 cl=uSunCol*l*(mix(.86,.40,low)+.75*pow(s,6.)*(1.-q.r*.6)*low)+mix(mix(h,vec3(dot(h,vec3(.33))),.5*(1.-low)),uZenith,.45*low+.12)*(mix(.66,.42,low)+.34*l)+uGlow*low*l*.20+vec3(.030,.021,.020)*uLampOn*(1.-l);
-  return mix(c,mix(h,cl,smoothstep(0.,.16,d.y)*.75+.25),q.r*(1.-uRain)*smoothstep(.004,.05,d.y)*mix(.94,.55,uNight)); }
+  return mix(c,mix(h*uClear.rgb,cl,smoothstep(0.,.10,d.y)*.6+.4),q.r*(1.-uRain)*smoothstep(.004,.03,d.y)*mix(.94,.30,uNight)); }
+// the night: long flat clouds before the last light, and the lamps of the settlements on the air over the horizon
+vec3 nightSky(vec3 c, vec3 d){ float a=uNight*(1.-uRain), y=max(d.y,0.); vec2 q=d.xz/(y+.085)*.62+uTime*.0016; float n=fbm(q+vec2(3.1,7.7)+.55*fbm3(q*.7)), k=smoothstep(.36,.60,n)*smoothstep(.0,.045,y);
+  c*=mix(vec3(1.),mix(vec3(1.45,1.40,1.30),vec3(.42,.52,.56),k),a); float az=atan(d.z,d.x), town=.45+.55*smoothstep(.35,.7,vn(vec2(az*2.2+4.,1.5)))+.6*smoothstep(.62,.8,vn(vec2(az*7.+11.,3.)));
+  return c+a*town*(vec3(.020,.0110,.0070)*exp(-y*42.)+vec3(.0022,.0014,.0012)*exp(-y*12.)); }
 void main(){ vec3 d=normalize(vD); vec3 c=skyCol(d); float s=dot(d,uSunDir); c+=uSunCol*smoothstep(.99965,.9999,s)*uDisc*(1.-uRain)*6.*smoothstep(-.02,.02,d.y);
   if(uNight*(1.-uRain)>.01&&d.y>-.05){ vec2 q=vec2(atan(d.z,d.x)*70.,d.y*90.); vec2 g=floor(q); float r=h1(g); vec2 f=fract(q)-.5-(vec2(h1(g+3.),h1(g+5.))-.5)*.7; c+=vec3(.8,.9,1.)*step(.955,r)*smoothstep(.10,.0,length(f))*uNight*(1.-uRain)*smoothstep(-.05,.3,d.y)*(.25+.5*h1(g+9.));
     float m=dot(d,uMoonDir); c+=vec3(.95,.97,1.)*uNight*(1.-uRain)*(smoothstep(.99972,.99980,m)*2.2+pow(max(m,0.),900.)*.10); }
   if(d.y>0.) c=clouds(c,d);
+  if(uNight*(1.-uRain)>.01) c=nightSky(c,d);
   if(d.y>.0&&uRain>.01){ vec2 q=d.xz/(d.y+.16)*1.3+uTime*.004; float cl=smoothstep(mix(.50,.18,uRain),mix(.82,.75,uRain),fbm(q*1.5)); c=mix(c,mix(uHorizon*1.12+uGlow*.12,uSunCol*.42+uZenith*.4,.4),cl*.55*uRain*smoothstep(.0,.25,d.y)*(1.-.75*uNight)); }
   o=vec4(c,1.); }`;
 

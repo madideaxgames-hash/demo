@@ -31,6 +31,7 @@ function assemble(m, o) {
   } return out; }
 
 const hang = (s, th, flex, ab = .10, ab2 = .03) => ({ up: mv(rz(th), [0, -cos(ab), s * sin(ab)]), fore: mv(rz(th + flex), [0, -cos(ab2), s * sin(ab2)]) });
+const wide = m => ({ f: .075, c: .06 })[m.sex] ?? 0;                           // arms that hang pass beside the hips, not through them
 export const GAIT = { walk: { duty: .62, stride: .755, back: -.055, land: .34, push: .82, lift: .012, fold: .10 }, jog: { duty: .36, stride: 1.16, back: -.10, land: .10, push: .95, lift: .15, fold: .75 } };      // stride: metres of two steps for each metre of height
 
 function gait(m, t, kind = 'walk', arms = {}) {
@@ -38,12 +39,12 @@ function gait(m, t, kind = 'walk', arms = {}) {
   const list = (run ? .05 : .045) * (m.sex === 'f' ? 1.3 : 1), lean = run ? .13 : .035, pel = mm(ry(tw * cos(a)), rx(-list * sin(a - .35)), rz(-lean * .6)), sway = (run ? .012 : .020) * m.k * sin(a - .35); let y = (run ? -.050 - .036 * cos(2 * (a - PI * D)) : -.012 + .012 * cos(2 * (a - PI * D))) * m.k;
   // the pelsis is never higher than the legs reach
   for (const [i, s] of [[0, 1], [1, -1]]) { const j = add(mv(pel, [0, 0, m.hip[2] * s]), [0, 0, sway]), f = foot[i].at, L = (hypot(...sub(m.knee, m.hip)) + hypot(...sub(m.ankle, m.knee))) * .996, dx = f[0] - j[0], dz = f[2] - j[2], top = f[1] + sqrt(max(L * L - dx * dx - dz * dz, .01)) - m.hip[1] - j[1]; y = soft(y, top, .012); }
-  const chest = mm(ry(-tw * .85 * cos(a)), rx(list * .5 * sin(a - .35)), rz(-lean)), head = mm(ry(.02 * sin(a)), rz(-.03 - (run ? .02 : 0) + .012 * cos(2 * a))), swing = i => { const c = (i ? 1 : -1) * cos(a - .12), th = A * c + (run ? -.12 : .03); return run ? hang(i ? -1 : 1, th, 1.55 + .15 * c, .16, -.22) : hang(i ? -1 : 1, th, .20 + .16 * (c + 1), .085, .02); };
+  const chest = mm(ry(-tw * .85 * cos(a)), rx(list * .5 * sin(a - .35)), rz(-lean)), head = mm(ry(.02 * sin(a)), rz(-.03 - (run ? .02 : 0) + .012 * cos(2 * a))), swing = i => { const c = (i ? 1 : -1) * cos(a - .12), th = A * c + (run ? -.12 : .03); return run ? hang(i ? -1 : 1, th, 1.55 + .15 * c, .16, -.22) : hang(i ? -1 : 1, th, .20 + .16 * (c + 1), .085 + wide(m), .02 + wide(m)); };
   const at = [0, y, sway], arm = [0, 1].map(i => arms[i] ? arms[i](m, a) : swing(i)); return assemble(m, { at, pel, chest, head: arms.head ? mm(head, arms.head) : head, foot, arm }); }
 
 // standing: the weight on one leg, slow breath, the head looks round
 function standing(m, t, arms = {}, turn = 0) { const a = TAU * t, k = m.k, sh = .032 * k + .010 * k * sin(a), y = -.012 * k, foot = [{ at: [m.ankle[0], m.ankle[1], m.ankle[2] * .82], turn: ry(-.10) }, { at: [m.ankle[0] + .055 * k, m.ankle[1], -m.ankle[2] * 1.18], turn: ry(.20), pole: [1, .1, -.25] }], pel = mm(ry(.05), rx(-.055)), chest = mm(ry(.02 + .05 * sin(a + 1) + turn), rx(.05), rz(-.02 + .008 * sin(2 * a)));
-  return assemble(m, { at: [0, y, sh], pel, chest, head: mm(ry(.25 * sin(a + .7) + turn), rz(-.04 + .03 * sin(2 * a)), arms.head ?? ID), foot, arm: [0, 1].map(i => arms[i] ? arms[i](m, a) : hang(i ? -1 : 1, .01 + .02 * sin(a + i), .24, .085, .01)) }); }
+  return assemble(m, { at: [0, y, sh], pel, chest, head: mm(ry(.25 * sin(a + .7) + turn), rz(-.04 + .03 * sin(2 * a)), arms.head ?? ID), foot, arm: [0, 1].map(i => arms[i] ? arms[i](m, a) : hang(i ? -1 : 1, .01 + .02 * sin(a + i), .24, (i ? .085 : .12) + wide(m), (i ? .01 : .05) + wide(m))) }); }
 
 // sitting on a seat .45 m high; the origin is the ground under the middle of the seat
 function sitting(m, t, o = {}) { const a = TAU * t, k = m.k, hy = (o.seat ?? .45) + .088 * k, at = [-.09 * k, hy - m.hip[1], 0], back = o.back ?? .12, thigh = m.hip[1] - m.knee[1], kx = -.09 * k + thigh * .97, small = m.H < 1.4, fy = small ? hy - (m.knee[1] - m.ankle[1]) + .02 : m.ankle[1], foot = [1, -1].map((s, i) => ({ at: [kx - .02 + (i ? .05 : -.03) * k + (small ? .05 * sin(a * 2 + i * 2.2) : 0), fy, m.hip[2] * s * 1.15], turn: small ? rz(-.25) : ID, pole: [.6, 1, .10 * s] }));

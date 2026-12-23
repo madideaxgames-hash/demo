@@ -1,5 +1,5 @@
 // The low plants and the palm, made of the pieces of plants.js: bushes, clipped hedges and balls, lavender, grasses, ground cover, flowers, reeds, hanging plants, lawn.
-import { Pieces, KEEPS, kind, random, mix, sat, unit, cross, sub } from './plants.js?v=ba7ae564';
+import { Pieces, KEEPS, kind, random, mix, sat, unit, cross, sub } from './plants.js?v=9a9caadd';
 const { sin, cos, PI, max, min, hypot, sqrt, pow, exp, abs, floor } = Math, UP = [0, 1, 0], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const across = a => unit(cross(a, abs(a[1]) < .9 ? UP : [1, 0, 0]));
 
@@ -68,7 +68,7 @@ function palm(t, seed, { high = 6.6, lean = .7, sway = .25, n = 24, len = 2.7 },
   return L.build(high + len * .55, len * .95, high + .2); }
 
 export function lowPlants(tiles, lite) {
-  const t = tiles, LOOSE = [[0, .46, 0, .44, .44], [.38, .34, .12, .32, .32], [-.30, .36, .28, .34, .34], [-.10, .32, -.38, .32, .30]], f = lite ? .6 : 1;
+  const t = tiles, LOOSE = [[0, .46, 0, .44, .44], [.38, .34, .12, .32, .32], [-.30, .36, .28, .34, .34], [-.10, .32, -.38, .32, .30]], f = lite ? .6 : 1, BIG = [[0, 1.35, 0, 1.05, 1.15], [.95, .95, .35, .85, .90], [-.85, 1.05, .45, .90, .95], [-.25, .90, -.95, .88, .88], [.55, 1.50, -.45, .75, .80]];
   return {
     shrub: [bush(t, 8, { lobes: LOOSE, leaf: 'box_s', k: kind('shrub'), n: 290 * f, size: .30, stand: .22 }), { start: 9, least: .06, loose: .8, tree: false }],
     shrub2: [bush(t, 18, { lobes: [[0, .62, 0, .46, .60], [.34, .42, .20, .34, .40], [-.32, .46, -.12, .36, .44]], leaf: 'oval_b', k: kind('shrub'), n: 250 * f, size: .36, stand: .22 }), { start: 9, least: .06, loose: 1, tree: false }],
@@ -78,5 +78,7 @@ export function lowPlants(tiles, lite) {
     hedge: [hedge(t, 41), { start: 6, least: .02, loose: .1, tree: false }], lavender: [lavender(t, 51), { start: 7, least: .10, loose: 1.4, tree: false }], feather: [feather(t, 61), { start: 8, least: .07, loose: 2.2, tree: false }], feather2: [feather(t, 62, { high: 1.12, plumes: 15, n: 66 }), { start: 8, least: .07, loose: 2.2, tree: false }],
     sedge: [sedge(t, 71), { start: 5, least: .06, loose: 1.6, mirror: -1, tree: false }], cover: [cover(t, 81), { start: 5, least: .02, loose: .4, mirror: -1, tree: false }], meadow: [standing(t, 91, 'meadow', kind('meadow'), 6, .52, .20), { start: 8, least: .5, loose: 1.6, tree: false }],
     reed: [standing(t, 95, 'reed', kind('reed'), 6, 1.35, .22), { start: 14, least: .5, loose: 1.6, tree: false }], trail: [trail(t, 99), { start: 9, least: .2, loose: .8, mirror: -1, tree: false }], lawn: [lawn(t, 7), { start: 3.2, least: .011, loose: .6, reach: lite ? 9 : 16, shadow: -1, mirror: -1, tree: false }],
-    '5.0': [palm(t, 11, {}, lite), { start: 16, least: .03, pull: .0, loose: 1.6, shadow: 2 }], '5.1': [palm(t, 29, { high: 5.6, lean: 1.3, sway: -.3, n: 22, len: 2.6 }, lite), { start: 16, least: .03, pull: .0, loose: 1.6, shadow: 2 }] };
+    // big shrubs, 2.5 m: they have pictures for the distance like the trees
+    '9.0': [{ ...bush(t, 41, { lobes: BIG, leaf: 'oval_b', k: kind('shrub'), n: 620 * f, size: .52, stand: .16, stems: 9, shade: .14 }), leaf: kind('shrub'), bark: 0 }, { start: 16, loose: .8 }], '9.1': [{ ...bush(t, 47, { lobes: BIG.map(([x, y, z, a, b]) => [z * .9, y * 1.12, -x, a * .92, b * 1.1]), leaf: 'box_s', k: kind('shrub'), n: 640 * f, size: .50, stand: .20, stems: 9, shade: .14 }), leaf: kind('shrub'), bark: 0 }, { start: 16, loose: .8 }],
+    '5.0': [{ ...palm(t, 11, {}, lite), leaf: kind('palm'), bark: 0 }, { start: 16, least: .03, pull: .0, loose: 1.6, shadow: 2 }], '5.1': [{ ...palm(t, 29, { high: 5.6, lean: 1.3, sway: -.3, n: 22, len: 2.6 }, lite), leaf: kind('palm'), bark: 0 }, { start: 16, least: .03, pull: .0, loose: 1.6, shadow: 2 }] };
 }
