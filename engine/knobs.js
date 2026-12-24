@@ -2,7 +2,7 @@
 // Settings: { day: { sun: 130, ... }, dusk: { ... }, night: { ... } }, only what differs from the usual. No settings: exactly the picture of light.js.
 // The colours of the things (asphalt, facade, trees) hold for all hours and stand beside them: { things: { ... } }, things.js.
 // They come from projects/<project>/look.json (what every visitor sees) or from the address, ?look=... : a link to a variant.
-import { cleanThings, packThings, wordOf } from './things.js?v=8f9bd671';
+import { cleanThings, packThings, wordOf } from './things.js?v=52d64ef6';
 export const TIMES = ['day', 'dusk', 'night'];
 // name: [two letters for the address, lowest, usual, highest, kind]; the letters never change: old links must go on working. Kinds: '%' times, '±' from -100 to 100, '°' degrees, '#' a tint (white: none)
 export const KNOBS = {

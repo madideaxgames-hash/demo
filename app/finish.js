@@ -1,5 +1,5 @@
 // The panel "Finish" at the top right, seen only inside a flat: floor, walls, cloth. It stays open while one looks round and walks. What there is to choose, its names and small pictures come from the part interiors (finish.list).
-import { lang, onLang, t } from '../engine/lang.js?v=8f9bd671';
+import { lang, onLang, t } from '../engine/lang.js?v=52d64ef6';
 
 const el = (tag, set, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; }, icon = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 18 18'); p.setAttribute('d', d); s.append(p); return s; };
 

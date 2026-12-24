@@ -1,7 +1,7 @@
 // The shaders of the part "street": ground, water. (Houses: houses.js, the surroundings: ring.js.) All begin with HEAD + LIGHT of the engine, so sun, lamps, rain and seasons are the same everywhere.
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=8f9bd671';
-import { ROADS } from './roads.js?v=8f9bd671';
-import { SHINE } from './night.js?v=8f9bd671';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=52d64ef6';
+import { ROADS } from './roads.js?v=52d64ef6';
+import { SHINE } from './night.js?v=52d64ef6';
 
 // the frame of the site: u along the main road, v to the south; uAx: its axes in the world
 export const SITE = `uniform vec4 uAx; vec2 siteUV(vec3 p){ return vec2(dot(p.xz,uAx.xy),dot(p.xz,uAx.zw)); }
@@ -31,7 +31,7 @@ void main(){ vec3 N=normalize(vN); vec2 q=siteUV(vP); float px=max(length(dFdx(q
   THING(vK==0||vK==1?T_ASPHALT:vK==2||vK==16?T_KERB:vK==3||vK==9||vK==15?T_PAVING:vK==4?T_SETT:vK==5?T_CYCLE:vK==6||vK==10?T_LAWN:vK==7||vK==14?T_BED:vK==8?T_GRAVEL:vK==12?T_BOARDS:T_PLAY)
   vec2 tu=tileUV(vP); vec4 m=any(greaterThan(abs(tu-.5),vec2(.499)))?vec4(0):texture(uMask,tu); Road w=Road(-1.,9.,0.,q.y,0.,99.); if(vK<=1) w=roadAt(q); float edge=w.edge; vec2 lean=vec2(0); if(vK>1){ q*=SIZE; px*=SIZE; }
   if(vK==0) c=asphalt(q,w,px,r,lean);
-  else if(vK==1){ c=asphalt(q,w,px,r,lean); float k=painted(q,w,px,r), r1=.62, s1=sp; vec3 p=vec3(.66,.655,.63)*(.90+.14*fbm3(q*2.1)); DYE(c) GLOSS(r,sp) THING(T_LINE) DYE(p) GLOSS(r1,s1) c=mix(c,p,k); r=mix(r,r1,k); lean*=1.-.6*k; }
+  else if(vK==1){ c=asphalt(q,w,px,r,lean); float k=painted(q,w,px,r), r1=.62, s1=sp; vec3 p=vec3(.66,.655,.63)*(.90+.14*fbm3(q*2.1)); PIC(c,FLOOR(q)) DYE(c) GLOSS(r,sp) THING(T_LINE) DYE(p) GLOSS(r1,s1) c=mix(c,p,k); r=mix(r,r1,k); lean*=1.-.6*k; }
   else if(vK==2||vK==16){ float j=smoothstep(.492,.499,abs(fract((abs(uAx.x)>0.?q.x+q.y:0.)/1.)-.5))*near; c=vec3(.42,.415,.40)*(.90+.16*vn(q*38.)*near+.06*fbm3(q*3.))*(1.-.45*j); r=.8; }
   else if(vK==3){ vec2 t=q/vec2(.90,.45); t.x+=.5*mod(floor(t.y),2.); vec2 i=floor(t), f=abs(fract(t)-.5)*vec2(.90,.45); float j=smoothstep(.0045,.0,min(.45-f.x,.225-f.y))*(1.-smoothstep(.004,.03,px)); vec3 k=mix(vec3(.375,.355,.325),vec3(.445,.425,.395),h1(i)); k=mix(k,vec3(.34,.335,.325),step(.86,h1(i+7.)));
     c=mix(vec3(.405,.385,.355),k,1.-smoothstep(.10,.5,px))*(.94+.10*fbm3(q*1.7)); c*=mix(1.,.93+.13*vn(q*52.),near)*(1.-.45*j); r=.70; sp=.35; }
@@ -41,12 +41,12 @@ void main(){ vec3 N=normalize(vN); vec2 q=siteUV(vP); float px=max(length(dFdx(q
   else if(vK==7||vK==14){ c=bloom(q,px); if(vK==14) c=mix(c,vec3(.060,.045,.032),.35); r=1.; sp=.05; tr=.35; hard=0.; }
   else if(vK==8){ c=vec3(.41,.345,.265)*(.88+.22*fbm3(q*1.3)); c*=mix(1.,.72+.50*vn(q*44.),near); r=.95; hard=.5; }
   else if(vK==9){ vec2 f=fract(q/.06)-.5; float d=smoothstep(.34,.22,length(f))*(1.-smoothstep(.006,.02,px)); c=vec3(.66,.64,.59)*(.93+.12*d); r=.7; }
-  else if(vK==10){ float y=vP.y+.10*(fbm3(q*1.3)-.5); vec3 g=turf(q,px,vec3(.92,.95,.85)), s=mix(vec3(.23,.20,.16),vec3(.36,.33,.29),vn(q*7.)); vec3 st=cell(q*3.4); s=mix(s,vec3(.33,.32,.30)*(.6+.7*st.z),smoothstep(.45,.25,st.x)); c=mix(s,g,smoothstep(-.30,-.10,y)); float w=smoothstep(-.42,-.52,vP.y); c*=1.-.5*w; r=mix(1.,.35,w); hard=0.; sp=mix(.1,.7,w); }
+  else if(vK==10){ float y=vP.y+.10*(fbm3(q*1.3)-.5); vec3 g=turf(q,px,vec3(.92,.95,.85)); PIC(g,FLOOR(q)) vec3 s=mix(vec3(.23,.20,.16),vec3(.36,.33,.29),vn(q*7.)); vec3 st=cell(q*3.4); s=mix(s,vec3(.33,.32,.30)*(.6+.7*st.z),smoothstep(.45,.25,st.x)); c=mix(s,g,smoothstep(-.30,-.10,y)); float w=smoothstep(-.42,-.52,vP.y); c*=1.-.5*w; r=mix(1.,.35,w); hard=0.; sp=mix(.1,.7,w); }
   else if(vK==11){ vec3 e1=cell(q*.23); c=e1.z<.4?vec3(.32,.15,.075):e1.z<.75?vec3(.40,.30,.18):vec3(.16,.24,.20); c*=mix(1.,.75+.45*vn(q*70.),near); r=.95; }
   else if(vK==12){ float b=q.y/.14, i=floor(b), f=fract(b), k=1.-smoothstep(.01,.05,px); c=vec3(.235,.150,.090)*(.84+.32*h1(vec2(i,floor(q.x/3.+h1(vec2(i,2.))))))*(1.+.18*(fbm3(vec2(q.x*2.,q.y*28.))-.5)*near)*mix(1.,.55+.45*smoothstep(0.,.07,min(f,1.-f)),k); r=.75; }
   else if(vK==13){ c=court(q,px,near); r=.8; }
   else { c=vec3(.42,.41,.39)*(.9+.16*fbm3(q*.7)); r=.8; }
-  if(vK!=1){ DYE(c) GLOSS(r,sp) } if(vK!=1) c*=vC; float ao=1.-.10*m.g; if(vK==16) ao=.8;
+  if(vK!=1){ if(vK!=10){ PIC(c,FLOOR(q)) } DYE(c) GLOSS(r,sp) } if(vK!=1) c*=vC; float ao=1.-.10*m.g; if(vK==16) ao=.8;
   if(uFall>.002){ if(hard<.5) c=mix(c,dot(c,vec3(.3,.6,.1))*vec3(1.75,1.28,.34),(vK==6?.34:.62)*uFall); c=litter(c,Q,vK==0?.03+.30*smoothstep(1.3,.1,edge)+.22*m.g:vK==1?.02:vK>5?.16+.75*m.g:.07+.42*m.g,px); }
   Surf s; float flat_=-1.;
   if(uSnow>.002){       // cleared roads and walks, white gardens

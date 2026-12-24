@@ -1,7 +1,7 @@
 // The finish of the flats: which floor, walls and cloth are drawn, in the open storey (cut.js) and inside (room.js). One choice for all flats, kept in the page address.
 // Nothing is downloaded: the patterns are formulas. A new choice comes in a third of a second: the floor dissolves, the colours flow over; the light that floor and walls give back changes with them (room.js).
-import * as T from '../../vendor/three.module.js?v=8f9bd671';
-import { CHAIRS, CURTAINS, FIRST, FLOORS, LISTS, NAMES, PARTS, PATTERNS, SOFA, WALLS, known } from './choices.js?v=8f9bd671';
+import * as T from '../../vendor/three.module.js?v=52d64ef6';
+import { CHAIRS, CURTAINS, FIRST, FLOORS, LISTS, NAMES, PARTS, PATTERNS, SOFA, WALLS, known } from './choices.js?v=52d64ef6';
 
 const v = x => ({ value: x }), V = (a = [0, 0, 0]) => new T.Vector3(...a), KINDS = Object.keys(PATTERNS), V4 = () => new T.Vector4();
 // uFp, uFa, uFb: pattern and two tones of the floor, now and before; uFk: how far the new one is there; uFm: its mean colour; uWc: the walls; uCloth: sofa, chairs, curtains (w: 0 as designed)

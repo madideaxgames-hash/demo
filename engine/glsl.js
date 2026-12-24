@@ -38,6 +38,8 @@ export const NO_THINGS = `
 #define BRIGHT 1.
 #define STRONG 1.
 #define SIZE 1.
+#define PIC(c,q)
+#define PICKED false
 `;
 export const HEAD = `
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow; precision highp sampler3D;

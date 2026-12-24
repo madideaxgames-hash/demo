@@ -1,7 +1,7 @@
 // The rows of houses of the suburb: a box with a roof is two houses side by side, copied some two thousand times. The outline has a chimney on the wall between them and a dormer now and then; frames, sills, shutters, gutters, tiles and lamps are drawn here by formula.
 // What a pair looks like follows from its size and its random number. Every line fades into its mean colour when it gets thinner than a point of the screen, so nothing flickers.
-import { HEAD, LIGHT, WINDOW, HAZE } from '../../engine/glsl.js?v=8f9bd671';
-import { LINES } from './houses.js?v=8f9bd671';
+import { HEAD, LIGHT, WINDOW, HAZE } from '../../engine/glsl.js?v=52d64ef6';
+import { LINES } from './houses.js?v=52d64ef6';
 
 // aW, what a corner belongs to: 0 wall front and back, 1 wall at the ends, 2 roof, 3 and 4 sides of the chimney, 5 its top, 6 front of a dormer, 7 its cheeks, 8 its top. iA: x, z, turn, y; iS: width, depth, height, rise of the roof; iC: colour of the wall, roof (1 dark, 2 red) + random number
 const place = `
@@ -29,7 +29,7 @@ void main(){ vec3 N=vN, c=vC.rgb, e=vec3(0); float seed=fract(vC.a), red=step(2.
     float L=vD.x, H=vD.y, y=vU.y; bool end_=k==1; float n=end_?3.:4., b=L/n, y0=.22, st=(H-.32)*.5, fl=max(floor((y-y0)/st),0.), i=floor(vU.x/b), q=vU.x-(i+.5)*b, v=y-y0-fl*st, h=h1(vec2(i+seed*97.,fl+vD.w*31.)); bool low=fl<.5;
     float top=end_?H+vD.z*(1.-abs((i+.5)*b-L*.5)/(L*.5))-1.0:H-.35, hw=.50+.26*a1, wb=.92, wt=min(2.42,st-.34); bool door=low&&!end_&&abs(abs(i-1.5)-(a3<.5?.5:1.5))<.1, wide=low&&!door&&h<.42;
     if(wide){ hw=min(b*.5-.28,1.25); wb=.05; } if(door){ hw=.52; wb=-.2; wt=2.10; } bool has=y0+fl*st+wt<top+.01&&!(end_&&!low&&h>.80);
-    DYE(c) c=c*(.95+.09*fbm3(vU*vec2(.5,.9)+seed*31.))*(1.+(vn(vU*vec2(1.7,6.)+seed*9.)-.5)*(vC.r>vC.b*1.6?.22:.03)*fine); c*=mix(.62,1.,smoothstep(.1,.55,y));
+    PIC(c,vU) DYE(c) c=c*(.95+.09*fbm3(vU*vec2(.5,.9)+seed*31.))*(1.+(vn(vU*vec2(1.7,6.)+seed*9.)-.5)*(vC.r>vC.b*1.6?.22:.03)*fine); c*=mix(.62,1.,smoothstep(.1,.55,y));
     if(has){ vec2 mid=vec2(0.,(wb+wt)*.5), s=vec2(hw,(wt-wb)*.5), p=vec2(q,v)-mid; float hole=box(p,s,px), in_=box(p,s-.085,px)*(1.-line(abs(p.x),.035,px)*step(.55,hw)), out_=box(p,s+.13,px); c=mix(c,trim,max(out_-hole,0.)*(a3>.55?.75:.15)); c=mix(c,trim*1.1,box(vec2(p.x,v-wb+.06),vec2(hw+.12,.06),px)); c*=1.-.35*box(vec2(p.x,v-wb+.22),vec2(hw+.12,.10),px);
       if(!wide&&!door&&a3<.22){ float f=box(vec2(abs(p.x)-hw*1.5-.06,p.y),vec2(hw*.46,s.y),px); c=mix(c,(a1<.5?vec3(.13,.15,.16):vec3(.30,.31,.30))*(1.-.30*every(v,.16,.03,px)),f); }      // shutters
       float deep=line(wt-v,.10+.16*min(uSunDir.y/max(sun,.15),1.5),px)*hole, m=in_; c=mix(c,frame,hole); if(door){ c=mix(c,a1<.4?vec3(.16,.09,.05):a1<.7?vec3(.05,.075,.075):vec3(.075,.08,.09),in_); e+=c*WARM*uLampOn*.25*in_; m=0.; }
@@ -47,7 +47,7 @@ void main(){ vec3 N=vN, c=vC.rgb, e=vec3(0); float seed=fract(vC.a), red=step(2.
 #endif
     if(free&&fract(seed*7.7+side*.23)>.72){ vec2 p=vec2(vU.x-sign(fract(seed*13.)-.5)*vD.z*.25,s-half_*slope*.45), h=vec2(2.4,half_*slope*.26); float a=box(p,h,px); vec3 f=mix(vec3(.012,.018,.040),vec3(.16,.17,.19),max(every(p.x+h.x,1.03,.022,px),every(p.y+h.y,1.7,.022,px))); c=mix(c,f,a); r=mix(r,.15,a); sp=mix(sp,.9,a); }
     else if(free){ vec2 p=vec2(u,s-half_*slope*.5); float id=h1(vec2(step(0.,vU.x)+seed*70.,side)), on=step(id,.45), a=box(p,vec2(.42,.62),px)*on, g=box(p,vec2(.34,.54),px)*on; c=mix(c,vec3(.05),a-g); if(g>.004){ float lamp; e=glass(N,0.,fract(id*31.),lamp)*g; c*=1.-g; } } }
-  else if(k==3){ c=vC.rgb*.80; DYE(c) c=mix(c,vec3(.09),line(-vU.y,.14,px)); if(N.y>.5) c=vec3(.03); }
+  else if(k==3){ c=vC.rgb*.80; PIC(c,vU) DYE(c) c=mix(c,vec3(.09),line(-vU.y,.14,px)); if(N.y>.5) c=vec3(.03); }
   else if(k==4){ float n=max(floor(vD.x/1.5+.5),1.), b=vD.x/n, i=floor(vU.x/b+n*.5), q=vU.x-(i+.5-n*.5)*b; c=vec3(.10,.10,.105); vec2 p=vec2(q,vU.y-.78), s=vec2(b*.5-.10,.56); float hole=box(p,s,px), g=box(p,s-.07,px); c=mix(c,frame,hole); if(g>.004){ float lamp; e=glass(N,0.,h1(vec2(i,seed*60.)),lamp)*g; c*=1.-g; } }
   else c=vec3(.085,.085,.09);
   c*=1.-.5*uNight*smoothstep(850.,1200.,length(vP.xz));      // hamlets by night: their windows are seen first, not their white walls

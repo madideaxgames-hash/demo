@@ -1,7 +1,7 @@
 // The two towers with their podium. The storeys are copies of two modules (T1, T2), everything that exists once lies in u0, u1 (towers.py says what is where).
 // A tower is opened by lifting everything over the chosen storey: it rises as one block and melts away on the way. The chosen storey is cut 2.7 m over its floor: the shaders clamp every vertex of a block to its level planes (shaders.js, PLACE).
-import { SOLID_V, SOLID_F, GLASS_V, PANE_F, RAIL_V, RAIL_F, DEPTH_V, LOOK } from './shaders.js?v=8f9bd671';
-import { DEPTH } from '../../engine/solid.js?v=8f9bd671';
+import { SOLID_V, SOLID_F, GLASS_V, PANE_F, RAIL_V, RAIL_F, DEPTH_V, LOOK } from './shaders.js?v=52d64ef6';
+import { DEPTH } from '../../engine/solid.js?v=52d64ef6';
 
 const OFF = 1e5, BAND = .60, UP = 16, EASE = 8, FADE = .35, BLOCKS = 4;        // no plane; how far the ribbon hangs under its floor; how high a block rises, m; how quickly (1/s); seconds in which a tower in the way melts; blocks of a tower the shaders know
 const ROWS = [['iA', 4, 0], ['iB', 4, 4]], S = 8, sat = x => Math.min(Math.max(x, 0), 1), soft = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };

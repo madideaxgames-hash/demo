@@ -1,10 +1,10 @@
 // What the rooms look like: floors, walls, tiles, slats, stone, and how the baked light gets on them and on the furniture. Used by cut.js (the storey from above) and room.js (the walk).
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=8f9bd671';
-import { SURFACE as THEIRS } from '../furniture/look.js?v=8f9bd671';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=52d64ef6';
+import { SURFACE as THEIRS } from '../furniture/look.js?v=52d64ef6';
 // where a surface looks straight into the eye, 1 - nv may be a hair under zero, and its power is then no number: a black dot
 const SURFACE = THEIRS.replace(/pow\(1\.-nv,/g, 'pow(max(1.-nv,0.),');
-import { FINISH_GLSL } from './finish.js?v=8f9bd671';
-import { AIRS, PARTS } from './data.js?v=8f9bd671';
+import { FINISH_GLSL } from './finish.js?v=52d64ef6';
+import { AIRS, PARTS } from './data.js?v=52d64ef6';
 
 export const EVE = 'vec3(1.,.745,.49)';        // the colour of the lamps
 export const STEADY = 'vec3(1.,.86,.70)';     // in rooms without a window: they burn all day, the eye takes them for white
@@ -59,7 +59,7 @@ Skin skin(int m, vec2 s, int r, float px){ THING(m==0||m==17?T_PAPER:m==1||m==15
 #ifdef PAINT
   gFree=m==2?uFirst.x:m==0?uFirst.y:1.;
 #endif
-  DYE(k.c) GLOSS(k.rough,k.spec) return k; }
+  PIC(k.c,s) if(PICKED) k.h=0.; DYE(k.c) GLOSS(k.rough,k.spec) return k; }
 `;
 // lamps in rooms without a window burn all day: the furniture asks gLamp instead of the hour
 export const LAMPS = `float gLamp=0.;

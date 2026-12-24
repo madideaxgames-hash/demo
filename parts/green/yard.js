@@ -1,6 +1,6 @@
 // The built things of the yard (yard.py): floors, planters, benches, steps, the deck, the pool, railings. One material paints them all, the vertex says with what.
-import { HEAD, LIGHT, WATER } from '../../engine/glsl.js?v=8f9bd671';
-import { SURFACES, DEPTH } from '../../engine/solid.js?v=8f9bd671';
+import { HEAD, LIGHT, WATER } from '../../engine/glsl.js?v=52d64ef6';
+import { SURFACES, DEPTH } from '../../engine/solid.js?v=52d64ef6';
 
 // models stand in the frame of the site: x = u, z = v; uSite: cos, sin of its turn
 const V = HEAD + `uniform vec2 uSite; in vec3 position; in vec4 aN, aC; out vec3 vP, vN, vL, vM; out vec4 vC; flat out int vK;
@@ -42,7 +42,7 @@ const F = HEAD + LIGHT + SURFACES + `in vec3 vP, vN, vL, vM; in vec4 vC; flat in
 void main(){ THING(vK==9?-1:vK<40?T_PLANTER:vK==42?T_SHRUB:vK==43?T_LAWN:vK==44||vK==45||vK>50?T_BOARDS:vK==46||vK==50?T_GRAVEL:T_YARD) vec3 V=normalize(cameraPosition-vP), N=normalize(vN), M=normalize(vM); if(dot(N,V)<0.&&vK<40){ N=-N; M=-M; } vec3 a=abs(M); vec2 q=a.y>.6?vL.xz:a.x>a.z?vL.zy:vL.xy; vec2 dq=fwidth(q); float px=max(length(dFdx(vP)),length(dFdy(vP))), up=smoothstep(.6,.9,N.y), hard=1.;
   vec3 s=soft(vL+M*.14*(1.-up)), c=vC.rgb; float ao=vC.a*mix(mix(1.,s.r,.35),s.r,up); Surf S;
   if(vK<40){ S=made(vK,c,ao,vP,vL*SIZE,M,N,.37,px*SIZE); DYE(S.alb) GLOSS(S.rough,S.spec) if(vK==9){ S.emi*=.62; S.alb*=.6; } }
-  else { float r=.7, sp=.3; c=paved(vK,c,q*SIZE,(max(dq.x,dq.y)*.75+.25*px)*SIZE,r,sp,hard); DYE(c) GLOSS(r,sp) S=Surf(c,N,r,sp,ao,0.,vec3(0)); }
+  else { float r=.7, sp=.3; c=paved(vK,c,q*SIZE,(max(dq.x,dq.y)*.75+.25*px)*SIZE,r,sp,hard); PIC(c,a.y>.6?FLOOR(q):q) DYE(c) GLOSS(r,sp) S=Surf(c,N,r,sp,ao,0.,vec3(0)); }
   if(uLampOn>.002&&vK!=9){ float g=s.b*s.b; S.emi+=S.alb*vec3(1.,.56,.24)*uOwn*g*uLampOn*mix(1.5*exp(-max(vL.y-(vL.y>3.?6.:.12),0.)*1.4),3.1,up); }
   bool roof=vL.y>3.; float px2=max(px,.001);
   if(vK>=40&&up>.5){ if(!roof) s.g*=mix(1.,.25,smoothstep(-16.4,-14.,vL.z+1.8*(fbm3(vL.xz*.7)-.5)));      // where the pavement of the town begins nobody has swept so well

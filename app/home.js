@@ -1,6 +1,6 @@
 // The visitor's way: the whole towers -> a storey -> a flat with its card -> its place on the tower, the view from its balcony, a walk inside. Here are the choice, the card, the labels and every movement of the camera.
-import { list, num, onLang, lang, t as say } from '../engine/lang.js?v=8f9bd671';
-import { about, balconies, loadTable, planPicture, side, storeyMap } from './flats.js?v=8f9bd671';
+import { list, num, onLang, lang, t as say } from '../engine/lang.js?v=52d64ef6';
+import { about, balconies, loadTable, planPicture, side, storeyMap } from './flats.js?v=52d64ef6';
 
 const mix = (a, b, k) => a + (b - a) * k, near = a => Math.atan2(Math.sin(a), Math.cos(a)), soft = k => k * k * (3 - 2 * k), clamp = (x, a, b) => Math.min(Math.max(x, a), b), $ = id => document.getElementById(id);
 

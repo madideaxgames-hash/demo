@@ -1,7 +1,7 @@
 // The materials of the towers: place() puts a vertex where the storeys stand and cuts the tower with a level plane, SOLID paints everything that is built,
 // PANE is the glass of the closed storeys (mirror of the surroundings, a room by formula behind it), RAIL the thin clear glass of railings and of the opened storey.
-import { HEAD, LIGHT, NOISE } from '../../engine/glsl.js?v=8f9bd671';
-import { AROUND } from '../../engine/around.js?v=8f9bd671';
+import { HEAD, LIGHT, NOISE } from '../../engine/glsl.js?v=52d64ef6';
+import { AROUND } from '../../engine/around.js?v=52d64ef6';
 
 // The base colours, linear. Others may take them (index.js, look), so that what they draw agrees with the towers. rail, frame and fin are the middle of a range: every piece has its own tone
 export const LOOK = { band: [.835, .812, .772], soffit: [.45, .285, .16], deck: [.52, .485, .43], rail: [.415, .3275, .2325], frame: [.0525, .0495, .0475], fin: [.3015, .1905, .095], cap: [.042, .037, .032] };
@@ -61,15 +61,19 @@ void main(){
   if(vI.w>0.&&melt()<vI.w) discard;
 #endif
   int k=vK.x; THING(k==0||k==12?T_BAND:k==1?T_WALL:k==2||k==17||k==7?T_SOFFIT:k==3||k==15||k==11?T_FIN:k==4||k==16?T_FRAME:k==5||k==9||k==10||k==14?T_DECK:-1) vec3 N=normalize(vN), V=cameraPosition-vP; float dist=length(V); V/=dist; if(!gl_FrontFacing) N=-N; vec3 a=abs(vec3(N.x*uAx.x+N.z*uAx.y,N.y,N.x*uAx.z+N.z*uAx.w)); vec3 L=vL; float px=max(length(dFdx(vP)),length(dFdy(vP)))*SIZE, tone=vD.x, ao=vD.z, fine=1.-smoothstep(.004,.02,px), mid=1.-smoothstep(.02,.12,px);
-  float high=vI.y<1.5?L.y+uFloor.x+uFloor.y*(vI.x-1.):vP.y; vec2 q=(a.y>.6?L.xz:a.x>a.z?vec2(L.z,high):vec2(L.x,high))*SIZE; vec3 c=vec3(.8), e=vec3(0), F0=vec3(0); float r=.8, sp=.25, lod=6., night=uLampOn, day=1.-uLampOn; bool flatFace=max(a.x,a.z)>.985; float open=1.;
+  float high=vI.y<1.5?L.y+uFloor.x+uFloor.y*(vI.x-1.):vP.y; vec2 q=(a.y>.6?L.xz:a.x>a.z?vec2(L.z,high):vec2(L.x,high))*SIZE; vec3 c=vec3(.8), e=vec3(0), F0=vec3(0); float r=.8, sp=.25, lod=6., night=uLampOn, day=1.-uLampOn; 
+#ifdef PAINT
+  vec2 w_=vec2(N.x*uAx.x+N.z*uAx.y,N.x*uAx.z+N.z*uAx.w), pq=a.y>.6?vec2(q.x,-q.y):vec2(a.x>a.z?-q.x*sign(w_.x):q.x*sign(w_.y),q.y);
+#endif
+  bool flatFace=max(a.x,a.z)>.985; float open=1.;
   if(k==0||k==12){                                             // the white ribbon: fine pale concrete with joints, a little dust under the upper edge
     c=(k==0?${rgb(LOOK.band)}:vec3(.74,.72,.68))*(.955+.075*fbm3(q*vec2(.45,.8)+vI.x*3.7)); float st=fbm3(vec2(q.x*2.6,q.y*.22)+vI.x*1.3); c*=mix(vec3(1),vec3(.90,.885,.86),smoothstep(.48,.80,st)*.75*step(a.y,.6)); if(flatFace&&k==0){ float j=abs(fract(q.x/2.6+.5)-.5)*2.6; c*=1.-.34*(1.-smoothstep(.005,.007+px,j))*min(.012/max(px,.012),1.); }
-    DYE(c) r=.42; sp=.55; GLOSS(r,sp) F0=vec3(MIRR(.045)); lod=5.; if(a.y>.8&&vN.y<0.) ao*=.80;
+    PIC(c,pq) DYE(c) r=.42; sp=.55; GLOSS(r,sp) F0=vec3(MIRR(.045)); lod=5.; if(a.y>.8&&vN.y<0.) ao*=.80;
     if(k==0&&vI.y<1.5&&night>.001){ float h=vL.y; float on=vW.x>.001?1.:.35; e+=c*WARM*uOwn*night*on*(vN.y<-.35?.20:.055)*(1.+2.*vD.y); e+=c*vW*night*.10; }   // the light of the soffits lies on the edge
     if(k==0&&vI.y>1.5) e+=c*WARM*uOwn*night*(vN.y<-.35?.55:.06); }
   else if(k==1){ vec2 g=q/vec2(2.4,1.65); vec2 f=abs(fract(g)-.5); c=vec3(.595,.572,.530)*(.90+.16*fbm3(q*.55+7.)+.05*(vn(q*13.)-.5)*mid)*(.965+.07*h1(floor(g)+3.)); float st=fbm3(vec2(q.x*3.1,q.y*.18)); c*=1.-.13*smoothstep(.5,.85,st); c*=1.-.32*(1.-smoothstep(.004,.006+px,min((.5-f.x)*2.4,(.5-f.y)*1.65)))*min(.01/max(px,.01),1.)*step(1.5,vI.y);
-    vec2 h=(abs(fract(g)-.5)-vec2(.32,.30))*vec2(2.4,1.65); c*=1.-.45*(1.-smoothstep(.014,.019,length(h)))*fine*step(1.5,vI.y); DYE(c) r=.74; sp=.25; GLOSS(r,sp) e=c*vW*night*.22; }
-  else if(k==2||k==17){ vec2 g=k==17?L.zx:(abs(L.x)>abs(L.z)?L.zx:L.xz).yx; if(vI.y>1.5) g=L.xz; g*=SIZE; float w=k==17?.145:.115, b=g.x/w, i=floor(b), f=fract(b), m=1.-smoothstep(.02,.35,px/w); c=(k==17?vec3(.405,.230,.108):${rgb(LOOK.soffit)})*(.84+.30*mix(.5,h1(vec2(i,floor(g.y/2.7+h1(vec2(i,3.))))),m))*(1.+.22*(fbm3(vec2(g.x*24.,g.y*1.2+i))-.5)*mid)*mix(.93,.60+.40*smoothstep(0.,.10,min(f,1.-f)),m); DYE(c) r=.55; sp=.35; GLOSS(r,sp) if(k==2&&vN.y<-.5){ ao*=.9; e=c*(uSunCol*max(uSunDir.y,0.)*.20+mix(hzn(N),uZenith,.4)*uAmb.x*.17)*(1.-uNight); } }      // the floor under it throws light back
+    vec2 h=(abs(fract(g)-.5)-vec2(.32,.30))*vec2(2.4,1.65); c*=1.-.45*(1.-smoothstep(.014,.019,length(h)))*fine*step(1.5,vI.y); PIC(c,pq) DYE(c) r=.74; sp=.25; GLOSS(r,sp) e=c*vW*night*.22; }
+  else if(k==2||k==17){ vec2 g=k==17?L.zx:(abs(L.x)>abs(L.z)?L.zx:L.xz).yx; if(vI.y>1.5) g=L.xz; g*=SIZE; float w=k==17?.145:.115, b=g.x/w, i=floor(b), f=fract(b), m=1.-smoothstep(.02,.35,px/w); c=(k==17?vec3(.405,.230,.108):${rgb(LOOK.soffit)})*(.84+.30*mix(.5,h1(vec2(i,floor(g.y/2.7+h1(vec2(i,3.))))),m))*(1.+.22*(fbm3(vec2(g.x*24.,g.y*1.2+i))-.5)*mid)*mix(.93,.60+.40*smoothstep(0.,.10,min(f,1.-f)),m); PIC(c,g) DYE(c) r=.55; sp=.35; GLOSS(r,sp) if(k==2&&vN.y<-.5){ ao*=.9; e=c*(uSunCol*max(uSunDir.y,0.)*.20+mix(hzn(N),uZenith,.4)*uAmb.x*.17)*(1.-uNight); } }      // the floor under it throws light back
   else if(k==3||k==15||k==11||k==16){                          // bronze: warm metal, brushed upright, every blade of its own tone; 15: the blades far away, drawn on a flat face
     if(k==15){ float s=(a.x>a.z?L.z:L.x), st=.265, g=fract(s/st+.5)-.5, w=px/st, gap=smoothstep(.16-w*.5,.16+w*.5,abs(g)); tone=mix(h1(vec2(floor(s/st+.5),a.x>a.z?3.:7.)),.5,clamp(w*1.2,0.,1.)); gap*=1.-.45*clamp(w,0.,1.); ao*=mix(1.,.30,gap); open=1.-.55*gap*day; }
     else if(k==3&&a.y<.5){ float f=clamp(1.-vD.y*4.25,0.,1.); if(f>.001){ vec3 s=vec3(dot(uSunDir.xz,uAx.xy),0.,dot(uSunDir.xz,uAx.zw)), n=vec3(N.x*uAx.x+N.z*uAx.y,0.,N.x*uAx.z+N.z*uAx.w); float out_=a.x>a.z?s.z*sign(L.z):s.x*sign(L.x); ao*=1.-.72*f; open=mix(1.,mix(.34,1.,smoothstep(-.04-px,.04+px,.18*max(out_,0.)/max(dot(s,n),.02)-f*.40)),1.-uNight); } }      // the flank of a blade: the next blade takes its sun and, further in, its sky
@@ -80,11 +84,11 @@ void main(){
   }
   else if(k==4){ c=mix(vec3(.030,.029,.029),vec3(.075,.070,.066),tone); DYE(c) F0=vec3(.10,.095,.09)*MIRR(1.); r=.42; sp=.6; GLOSS(r,sp) e=vW*night*.012; }
   else if(k==5||k==14||k==10){ vec2 sz=k==5?vec2(.9,.6):k==14?vec2(1.2):vec2(.8,.8); vec2 g=L.xz*SIZE/sz; if(k!=14) g.x+=.5*mod(floor(g.y),2.); vec2 f=abs(fract(g)-.5); float j=smoothstep(.5-.008/sz.x-px*.6,.5,max(f.x,f.y))*(1.-smoothstep(.015,.07,px)); c=(k==5?${rgb(LOOK.deck)}:k==14?vec3(.60,.565,.505):vec3(.42,.405,.38))*(.92+.13*mix(.5,h1(floor(g)),1.-smoothstep(.1,.5,px)))*(.96+.08*fbm3(L.xz*SIZE*1.7))*(1.-.42*j);
-    if(k==14&&a.y<.5) c=vec3(.52,.49,.44)*(.92+.12*fbm3(q*vec2(1.2,3.))); DYE(c) r=k==14?.30:.66; sp=k==14?.7:.35; GLOSS(r,sp) }
+    if(k==14&&a.y<.5) c=vec3(.52,.49,.44)*(.92+.12*fbm3(q*vec2(1.2,3.))); PIC(c,pq) DYE(c) r=k==14?.30:.66; sp=k==14?.7:.35; GLOSS(r,sp) }
   else if(k==6){ c=vec3(.9,.8,.65); e=vec3(1.,.70,.38)*uOwn*mix(.9,11.,night)*(vI.y>1.5||dot(vW,vec3(1))>0.||night<.01?1.:.25); r=.5; }
   else if(k==7){ c=vec3(.080,.054,.036); r=.6; sp=.3; e=c*(mix(hzn(N),uZenith,.4)*uAmb.x*.30+uSunCol*max(uSunDir.y,0.)*.06)*(1.-.8*uNight); }
   else if(k==8) c=vec3(.76,.735,.69)*(.97+.05*fbm3(q));
-  else if(k==9){ c=vec3(.56,.54,.50)*(.90+.2*fbm3(q*.9)); DYE(c) r=.85; GLOSS(r,sp) }
+  else if(k==9){ c=vec3(.56,.54,.50)*(.90+.2*fbm3(q*.9)); PIC(c,pq) DYE(c) r=.85; GLOSS(r,sp) }
   else if(k==13){ c=vec3(.085,.060,.040)*(.7+.6*vn(L.xz*9.)); r=1.; sp=0.; }
   // the light of the small lamps in the soffits: pools on the floors, halos round the lamps; the light of the rooms near the glass
   if(night>.001&&vD.y>.5&&vK.y>=0){ vec4 A=uPoolAt[vK.y]; vec2 g=(L.xz-A.xy)/A.zw+.5; vec2 s=texture(uPools,vec3(g,float(vK.y))).rg; float on=vI.y>1.5?1.:vK.y>1?.78:vW.x>.001?.25+.55*min(vW.x,1.):.10; e+=c*WARM*uOwn*night*on*(vN.y>0.?s.x*(vK.y==6?.62:vK.y==3||vK.y==5?.80:.55):s.y*2.6+(vK.y==3||vK.y==5?.20:.07)); }

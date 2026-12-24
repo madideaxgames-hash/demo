@@ -1,6 +1,6 @@
 // What the knobs of the light and of the picture do (knobs.js). light.js says what the light is, this file changes it afterwards, separately for day, sunset and night; between them the knobs glide.
-import * as T from '../vendor/three.module.js?v=8f9bd671';
-import { KNOBS, TIMES, clean } from './knobs.js?v=8f9bd671';
+import * as T from '../vendor/three.module.js?v=52d64ef6';
+import { KNOBS, TIMES, clean } from './knobs.js?v=52d64ef6';
 
 // how much of day, sunset and night there is; e: height of the sun (light.js)
 const sm = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
@@ -30,7 +30,7 @@ export function makeTune(u, look) {
     look.tint.copy(heat('warm')).lerp(side.set(1, 1, 1), .45); const q = part('green'); if (q) look.tint.multiply(side.set(1 - .10 * q, 1 + .10 * q, 1 - .12 * q)); look.shade.copy(mix('shade', soft)); look.light.copy(mix('light', soft)); }
   // back to the usual numbers, before setTime() is called again
   const rest = () => { rooms = 1; hue.set(1, 1, 1); u.uMoonDir.value.copy(moon); u.uCover.value = 1; u.uAmb.value.copy(AMB); u.uLamp.value.set(1, 1, 1); u.uOwn.value.set(1, 1, 1); u.uWinGlow.value.copy(GLOW); u.uLit.value = LIT; look.tint.set(1, 1, 1); look.shade.set(1, 1, 1); look.light.set(1, 1, 1); look.lift = 0; look.vig = .22; };
-  return { apply, get no() { return no; }, get set() { return set; }, get share() { return share(at); }, get rooms() { return rooms; }, hue,
+  return { apply, touch() { no++; }, get no() { return no; }, get set() { return set; }, get share() { return share(at); }, get rooms() { return rooms; }, hue,
     // new settings; the caller then calls setTime() anew (core.js)
     take(s) { set = clean(s); on = TIMES.some(t => set[t]); rest(); no++; } };
 }
