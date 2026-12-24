@@ -1,7 +1,7 @@
 // The shaders of the part "street": ground, water. (Houses: houses.js, the surroundings: ring.js.) All begin with HEAD + LIGHT of the engine, so sun, lamps, rain and seasons are the same everywhere.
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=16a3e4d7';
-import { ROADS } from './roads.js?v=16a3e4d7';
-import { SHINE } from './night.js?v=16a3e4d7';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=b388887a';
+import { ROADS } from './roads.js?v=b388887a';
+import { SHINE } from './night.js?v=b388887a';
 
 // the frame of the site: u along the main road, v to the south; uAx: its axes in the world
 export const SITE = `uniform vec4 uAx; vec2 siteUV(vec3 p){ return vec2(dot(p.xz,uAx.xy),dot(p.xz,uAx.zw)); }
@@ -66,7 +66,7 @@ void main(){ vec2 p=vP.xz; vec3 V=cameraPosition-vP; float e=.10, d=length(V), p
   vec3 deep=vec3(.021,.036,.018), shal=vec3(.066,.074,.038), body=mix(shal,deep,smoothstep(.05,.62,shore)); body=lit(vP,Surf(body,vec3(0,1,0),1.,0.,1.,0.,vec3(0)));
   vec3 R=reflect(-V,N); R.y=abs(R.y); vec3 rf=skyCol(R); if(uReflOn>.5){ vec4 q=uReflMat*vec4(vP+vec3(N.x,0.,N.z)*(7.+d*.03),1.); vec2 uv=q.xy/q.w; float st=.010+.020*gust*clamp(d/90.,.3,1.); rf=vec3(0); float w=0.; int n=uNight>.3?2:1; if(n>1) st*=1.9; for(int i=-n;i<=n;i++){ float k=float(i); rf+=min(textureLod(uRefl,clamp(uv+vec2(0.,k*st),.002,.998),.6+1.1*min(abs(k),1.)).rgb,vec3(6.))*(1.-.35*abs(k)); w+=1.-.35*abs(k); } rf/=w; }      // by night the lit towers are drawn out longer
   float up=smoothstep(.12,.32,V.y)*(1.-.6*uBare); if(up>.01) rf=mix(rf,vec3(.026,.044,.019)*(uSunCol*.40+uZenith),bank(vP,normalize(R+vec3(N.x,0.,N.z)*.8))*up*mix(.92,.55,rip)*(1.-.75*uNight));      // calm water shows the trees, rippled water more of the sky
-  float sun=sunShadow(vP,vec3(0,1,0)); vec3 g=uSunCol*(ggx(N,V,uSunDir,.10,.03)+.35*ggx(N,V,uSunDir,.26,.03))*sun; vec3 c=mix(body,rf*mix(vec3(.93,1.,.97),vec3(1),uNight),clamp(f*(1.05+.75*uNight)+.02,0.,1.))+g; if(uLampOn>.004) c+=shine(vP,V,sl*1.6,px)*uLampOn*(1.-uSnow);
+  float sun=sunShadow(vP,vec3(0,1,0)); vec3 g=uSunCol*(ggx(N,V,uSunDir,.10,.03)+.35*ggx(N,V,uSunDir,.26,.03))*sun; vec3 c=mix(body,rf*mix(vec3(.93,1.,.97),vec3(1),uNight),clamp(f*(1.05+.75*uNight)+.02,0.,1.))+g; if(uLampOn>.004) c+=shine(vP,V,sl*1.6,px)*uLamp*uLampOn*(1.-uSnow);
   if(uSnow>.002){       // ice from the banks inwards, blown snow on it, cracks
     float n=fbm(p*.11+5.), k=smoothstep(.30,.62,uSnow*1.15-.35*(shore-.5)-.3*(n-.5)); vec3 q=cell(p*.13+n*1.5); float crack=smoothstep(.030+px*.13,.0,q.y-q.x)*step(.35,q.z), blown=smoothstep(.44,.62,fbm(p*vec2(.07,.16)+2.)+.10*(vn(p*1.7)-.5));
     vec3 ice=mix(mix(vec3(.135,.215,.250),vec3(.26,.37,.42),n),vec3(.62,.72,.78),crack*.45); ice=mix(ice,SNOW,blown); gSnow=0.; vec3 l=lit(vP,Surf(ice,vec3(0,1,0),.9,.0,1.,0.,vec3(0))), m0=skyCol(reflect(-V,vec3(0,1,0))); if(uReflOn>.5){ vec4 q0=uReflMat*vec4(vP,1.); m0=min(textureLod(uRefl,clamp(q0.xy/q0.w,.002,.998),2.2).rgb,vec3(6.)); }

@@ -31,7 +31,7 @@ vec3 cell(vec2 x){ vec2 ip=floor(x),fp=fract(x); float f1=8.,f2=8.,id=0.;
 export const HEAD = `
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow; precision highp sampler3D;
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition;
-uniform float uTime, uNight, uLampOn, uRain, uWet, uCarOn, uSnow, uFall, uBare, uPile; uniform vec3 uOrigin;   // uOrigin: x east, y north of the tile middle, metres
+uniform float uTime, uNight, uLampOn, uLit, uRain, uWet, uCarOn, uSnow, uFall, uBare, uPile; uniform vec3 uOrigin;   // uOrigin: x east, y north of the tile middle, metres
 
 // web metres -> Unreal centimetres (x east, y south, z up): the same random numbers as in the editor's materials
 vec3 ue(vec3 p){ return vec3(p.x+uOrigin.x, p.z-uOrigin.y, p.y)*100.; }
@@ -45,7 +45,7 @@ vec3 qrot(vec4 q, vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
 export const LIGHT = NOISE + `
 uniform vec3 uSunDir, uSunCol, uZenith, uHorizon, uAway, uSunAt, uBounce, uVoid, uGlow; uniform float uClouds; uniform vec4 uTile, uTileAxis, uClear;      // uClear: the tint of the visible sky and of the far haze in clear air; w: how quickly the sky gets deeper upwards
 uniform sampler2DShadow uShadow, uShadowDyn, uShadowFar; uniform mat4 uShadowMat, uFarMat; uniform vec2 uShadowPx; uniform sampler2D uPool; uniform float uRing;   // uRing: metres to the edge of the surroundings, 0 = none
-uniform sampler2D uMask, uLampGrid, uLampData, uRefl; uniform mat4 uReflMat; uniform float uReflOn; uniform vec3 uGrid; uniform float uFog, uWinGlow, uLit, uLampTop;
+uniform sampler2D uMask, uLampGrid, uLampData, uRefl; uniform mat4 uReflMat; uniform float uReflOn; uniform vec3 uGrid; uniform float uFog, uLampTop; uniform vec3 uWinGlow, uLamp, uOwn;      // colour and strength of the light in the windows, of the street lamps, of the lamps on the buildings (tune.js)
 
 vec2 tileUV(vec3 p){ vec2 q=p.xz-uTile.xy; return vec2(dot(q,uTileAxis.xy)/uTile.z, dot(q,uTileAxis.zw)/uTile.w); }
 // the horizon: uHorizon on the side of the sun, uAway opposite to it (they differ only when the sun is low). uSunAt: the real sun, also after sunset
@@ -62,7 +62,7 @@ float cloudShade(vec3 P){ if(uClouds<.01) return 1.; vec2 q=(P.xz-uSunDir.xz*(P.
   float s=sin(q.x*1.1)*sin(q.y*1.27+.6)+.55*sin(q.x*2.3+q.y*.7+2.)*sin(q.y*2.1-q.x*.5)+.16*sin(q.x*6.1+1.7*sin(q.y*2.9))*sin(q.y*5.3+1.3*sin(q.x*3.7)); return 1.-uClouds*smoothstep(.18,.62,s)*mix(.45,1.,smoothstep(50.,190.,length(P.xz))); }
 // around the piece (ring.js): one coarse shadow map for everything, a picture of the light under the street lamps
 float farShadow(vec3 P, vec3 N){ if(uRing<=0.) return 1.; vec3 q=(uFarMat*vec4(P+N*.8+uSunDir*.6,1.)).xyz; q.z-=.0002; return any(greaterThan(abs(q.xy-.5),vec2(.498)))?1.:texture(uShadowFar,q); }
-vec3 poolLight(vec3 P, vec3 N){ if(uLampOn<.004||uRing<=0.) return vec3(0); vec3 e=textureLod(uPool,(P.xz+N.xz*1.6)/2048.+.5,0.).rgb; return e*e*vec3(2.0,1.62,1.30)*mix(.55*(1.-smoothstep(4.,9.5,P.y)),1.,max(N.y,0.))*(1.-smoothstep(7.,11.,P.y))*uLampOn; }
+vec3 poolLight(vec3 P, vec3 N){ if(uLampOn<.004||uRing<=0.) return vec3(0); vec3 e=textureLod(uPool,(P.xz+N.xz*1.6)/2048.+.5,0.).rgb; return e*e*vec3(2.0,1.62,1.30)*mix(.55*(1.-smoothstep(4.,9.5,P.y)),1.,max(N.y,0.))*(1.-smoothstep(7.,11.,P.y))*uLampOn*uLamp; }
 #if !defined(VERT)||defined(VLIT)
 uniform sampler3D uSkyA, uSkyB; uniform vec3 uAmb;   // uAmb: sky, light from the neighbours, their colour
 // how much sky a point with this normal sees; b: colour of what covers the rest (baked in skylight.js)
@@ -106,7 +106,7 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, Surf s){
   vec2 uv=tileUV(P); if(any(lessThan(uv,vec2(0)))||any(greaterThan(uv,vec2(.9999)))){ if(uRing>0.) return s.alb*poolLight(P,N); uv=clamp(uv,vec2(0),vec2(.9999)); }
   ivec2 c=ivec2(uv*uGrid.xy); vec3 sum=vec3(0);
   for(int k=0;k<2;k++){ vec4 id=texelFetch(uLampGrid,ivec2(c.x*2+k,c.y),0)*255.;
-    for(int j=0;j<4;j++){ int i=int(id[j]+.5); if(i==255) return sum*uLampOn;
+    for(int j=0;j<4;j++){ int i=int(id[j]+.5); if(i==255) return sum*uLampOn*uLamp;
       vec4 A=texelFetch(uLampData,ivec2(i,0),0), B=texelFetch(uLampData,ivec2(i,1),0);   // position, reach; colour, spread
       vec3 L=A.xyz-P; float d2=dot(L,L); float w=clamp(1.-d2/(A.w*A.w),0.,1.); if(w<=0.) continue;
       float d=sqrt(d2); L/=d; float cone=mix(1.,smoothstep(-.05,.62,L.y),B.w);
@@ -118,7 +118,7 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, Surf s){
       sum+=E*(s.alb*dif+ggx(N,V,L,max(s.rough,.12),.04)*s.spec*.35);
 #endif
     } }
-  return sum*uLampOn; }
+  return sum*uLampOn*uLamp; }
 // rings of the drops: every cell of a grid gets a drop at its own moment and place; returns the slope of the water
 vec2 rings(vec2 p, float t){ vec2 ip=floor(p), g=vec2(0);
   for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 c=ip+vec2(i,j); float h=h1(c), a=t+h, n=floor(a), f=a-n; vec2 o=vec2(h1(c+n*3.1),h1(c+n*5.7+9.)); if(h1(c+n*1.7+31.)>uRain) continue;

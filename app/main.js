@@ -1,20 +1,20 @@
 // The page: puts the parts together, shows how the loading goes, runs the clock, the seasons and the rain, and draws. The visitor's way through towers, storeys and flats is home.js.
-import { makeCore } from '../engine/core.js?v=16a3e4d7';
-import { makeMenu, onLang, page, t as say } from '../engine/lang.js?v=16a3e4d7';
-import { NAMES } from '../engine/season.js?v=16a3e4d7';
-import { makeSharp } from '../engine/sharp.js?v=16a3e4d7';
-import './words.js?v=16a3e4d7';
-import { furnitureOf } from '../parts/green/furnish.js?v=16a3e4d7';
-import { makeFinish } from './finish.js?v=16a3e4d7';
-import { makeHome } from './home.js?v=16a3e4d7';
-import { countStats } from './stats.js?v=16a3e4d7';
+import { makeCore } from '../engine/core.js?v=b388887a';
+import { makeMenu, onLang, page, t as say } from '../engine/lang.js?v=b388887a';
+import { NAMES } from '../engine/season.js?v=b388887a';
+import { makeSharp } from '../engine/sharp.js?v=b388887a';
+import './words.js?v=b388887a';
+import { furnitureOf } from '../parts/green/furnish.js?v=b388887a';
+import { makeFinish } from './finish.js?v=b388887a';
+import { makeHome } from './home.js?v=b388887a';
+import { countStats } from './stats.js?v=b388887a';
 
 page(); const $ = id => document.getElementById(id), sat = x => Math.min(Math.max(x, 0), 1), soft = k => k * k * (3 - 2 * k), t0 = performance.now(), progress = x => { const p = $('pro'); if (p) p.style.width = `${(x * 100).toFixed(1)}%`; };
 const PROJECT = document.querySelector('meta[name=project]')?.content ?? 'aphelion', ORDER = [['street', .35], ['towers', .6], ['green', .85], ['cars', .93], ['people', 1]], SPARE = ['cars', 'people'], nap = ms => new Promise(r => setTimeout(r, ms));
 let come = 0, built = 0; const bar = () => progress(.04 + .46 * come + .40 * built); bar();
 // all files of the first picture are asked for at once; the parts are built one after another as they come. While the city is being built the line is free again: the furniture comes then
-const files = ORDER.map(([n]) => import(`../parts/${n}/index.js?v=16a3e4d7`)), core = await makeCore({ canvas: $('c'), project: PROJECT, first: async lite => (await Promise.all(files)).flatMap(m => m.files(lite)).concat('assets/ground.webp*'), told: x => { come = x; bar(); } }), { Q, cam, ctl, pipe, lite, season } = core, parts = {}, glassU = pipe.pOut.u;
-core.begun.then(async () => { core.early((await import('../parts/furniture/index.js?v=16a3e4d7')).files()); core.early((await import('../parts/interiors/index.js?v=16a3e4d7')).files(core)); }).catch(() => {}); let shown; core.later = new Promise(r => { shown = r; });
+const files = ORDER.map(([n]) => import(`../parts/${n}/index.js?v=b388887a`)), core = await makeCore({ canvas: $('c'), project: PROJECT, first: async lite => (await Promise.all(files)).flatMap(m => m.files(lite)).concat('assets/ground.webp*'), told: x => { come = x; bar(); } }), { Q, cam, ctl, pipe, lite, season } = core, parts = {}, glassU = pipe.pOut.u;
+core.begun.then(async () => { core.early((await import('../parts/furniture/index.js?v=b388887a')).files()); core.early((await import('../parts/interiors/index.js?v=b388887a')).files(core)); }).catch(() => {}); let shown; core.later = new Promise(r => { shown = r; });
 
 // ------------------------------------------------------------------ the city, one part after another; furniture and rooms come when it is already on the screen
 core.lights.length = 0;
@@ -24,7 +24,7 @@ let came; const inside = new Promise(r => { came = r; });
 // ------------------------------------------------------------------ the bar: time, season, rain
 const clock = $('clock'), slider = $('time'), rb = $('rain'), sb = $('season'); let shownTime = -1, glide = null;
 function clockStep(dt) { if (glide) { glide.k = Math.min(glide.k + dt / 2.6, 1); core.setTime(glide.a + glide.d * soft(glide.k)); if (glide.k >= 1) glide = null; } const c = core.clock; if (Math.abs(c - shownTime) < .004) return; shownTime = c; const m = Math.round(c * 60) % 1440; clock.textContent = `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; if (document.activeElement !== slider || core.play || glide || season.moving) slider.value = c; }
-slider.oninput = () => { glide = null; core.clock = +slider.value; }; clock.onclick = () => { const now = glide ? glide.a + glide.d : core.time, to = [11, 17.4, 20.5].find(t => t > now + .1) ?? 11; setPlay(false); let d = to - core.time; if (d > 12) d -= 24; if (d < -12) d += 24; glide = { a: core.time, d, k: 0 }; };      // day, sunset, night in turn, by the sun (core.time)
+slider.oninput = () => { glide = null; core.clock = +slider.value; }; const goTo = to => { setPlay(false); let d = to - core.time; if (d > 12) d -= 24; if (d < -12) d += 24; glide = { a: core.time, d, k: 0 }; }, HOURS = [11, 17.4, 20.5]; clock.onclick = () => { const now = glide ? glide.a + glide.d : core.time; goTo(HOURS.find(t => t > now + .1) ?? 11); };      // day, sunset, night in turn, by the sun (core.time)
 const setPlay = p => { core.play = p; $('play').setAttribute('aria-label', say(p ? 'pause' : 'play')); $('ico').setAttribute('d', p ? 'M4 2h4v14H4zM10 2h4v14h-4z' : 'M4 2l12 7-12 7z'); }; $('play').onclick = () => { glide = null; setPlay(!core.play); };
 const setRain = r => { core.rain(r); rb.setAttribute('aria-pressed', r); }; rb.onclick = () => setRain(!core.raining); rb.setAttribute('aria-pressed', core.raining);
 const ICON = ['M9 5.600a3.400 3.400 0 1 0 0 6.800a3.400 3.400 0 0 0 0-6.800zM9 1v1.800M9 15.200V17M1 9h1.800M15.200 9H17M3.340 3.340l1.300 1.300M13.360 13.360l1.300 1.300M3.340 14.660l1.300-1.300M13.360 4.640l1.300-1.300', 'M3 15.200C3.600 7 8 3 15.500 2.500 15.700 10 11.500 14.300 5 13.200M3 15.200C5.500 11.200 8 8.600 11.500 6.500', 'M9 1.200v15.600M2.240 5.100l13.520 7.800M15.760 5.100L2.240 12.900M6.900 2.700L9 4.600l2.100-1.900M6.900 15.300L9 13.400l2.100 1.900M2.300 7.900l2.700-.85-.65-2.750M15.700 7.900L13 7.050l.65-2.750M2.300 10.100l2.700.85-.65 2.750M15.700 10.100l-2.700.85.65 2.750'], DROP = $('rico').getAttribute('d'), SNOW = [[5, 3.2], [12.5, 2.2], [9, 7.2], [3.5, 10.2], [14.5, 9.2], [7, 14.2], [12.5, 14.7]].map(p => `M${p.join(' ')}a.5.5 0 1 0 .01 0`).join('');
@@ -54,16 +54,16 @@ function loop(now) {
 // ------------------------------------------------------------------ the first picture
 Object.assign(ctl, { minDistance: 9, maxPolarAngle: 1.53, autoRotate: !matchMedia('(prefers-reduced-motion: reduce)').matches, autoRotateSpeed: .35 }); home.start(); if (Q.get('cam')) { const a = Q.get('cam').split(',').map(Number); home.stopSpin(); core.view(a.slice(3, 6), a.slice(0, 3)); }
 await core.ready(await core.texture('ground.webp')); progress(.92); const t1 = performance.now(); if (!Q.has('cold')) await core.warm(x => progress(.92 + .07 * x)); glass(); frame(.016); progress(1); shown(); $('load').classList.add('off'); setTimeout(() => $('load').remove(), 1000); last = performance.now(); requestAnimationFrame(loop); const t2 = performance.now();
-const first = core.flats.get(Q.get('flat') ?? ''); if (first) setTimeout(() => { home.open(first); if (Q.has('room')) home.enter(); }, 500); else if (!Q.has('cam')) { home.hint = true; setTimeout(() => { if (home.hint && !home.pick) home.hint = false; }, 9000); }
+const first = core.flats.get(Q.get('flat') ?? ''); if (first) setTimeout(() => { home.open(first); if (Q.has('room')) home.enter(); }, 500); else if (!Q.has('cam') && !Q.has('tune')) { home.hint = true; setTimeout(() => { if (home.hint && !home.pick) home.hint = false; }, 9000); }
 const stats = countStats(home);
 // the furniture of the yard, then the rooms. A file that did not come is asked for again, later and later; what is there already stays
 async function indoors() {
   const yard = parts.green.loaded.catch(e => console.warn('the yard stays empty:', e.message)); await core.later; parts.furniture ??= await furnitureOf(core);        // the shaders of the yard and of the rooms are made side by side
-  if (!parts.interiors) { const I = parts.interiors = core.use(await (await import('../parts/interiors/index.js?v=16a3e4d7')).build(core, { parts })); parts.towers.onCut(q => I.show(q)); fin = makeFinish($('fin'), I.finish); glass(); stats?.chose(I.finish); home.came(I); came(I); window.NSC.inside = true; }
+  if (!parts.interiors) { const I = parts.interiors = core.use(await (await import('../parts/interiors/index.js?v=b388887a')).build(core, { parts })); parts.towers.onCut(q => I.show(q)); fin = makeFinish($('fin'), I.finish); glass(); stats?.chose(I.finish); home.came(I); came(I); window.NSC.inside = true; }
   await parts.interiors.prepare(); await yard; parts.interiors.outdoors(parts.green); window.NSC.all = true; }
 (async () => { for (let i = 1; ; i++) try { return await indoors(); } catch (e) { console.warn('the rooms are not all here yet:', e.message); await nap(Math.min(i * 5000, 30000)); } })();
 
 // for checks from the console (time: by the sun, noon is 12, sunset 18): NSC.time(20), NSC.choose(1, 12), NSC.flat('1-1201', 'view'), NSC.bench()
 const gl = core.renderer.getContext(), px = new Uint8Array(4), done = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
-window.NSC = { core, parts, home, stats, frame, time: t => { glide = null; core.setTime(t); }, choose: (t, floor, move) => home.choose(t ? { t: t - 1, n: floor - 1 } : null, move), flat: (id, m, move) => home.open(core.flats.get(id), m, move), rain: (r, now) => { core.rain(r, now); rb.setAttribute('aria-pressed', r); }, turn: (i, now) => { core.setSeason(i, now); seasonIcon(); }, get fps() { return fps; }, load: { data: t1 - t0 | 0, first: t2 - t1 | 0 },
+window.NSC = { core, parts, home, stats, frame, go: i => goTo(HOURS[i]), get gliding() { return !!glide; }, time: t => { glide = null; core.setTime(t); }, choose: (t, floor, move) => home.choose(t ? { t: t - 1, n: floor - 1 } : null, move), flat: (id, m, move) => home.open(core.flats.get(id), m, move), rain: (r, now) => { core.rain(r, now); rb.setAttribute('aria-pressed', r); }, turn: (i, now) => { core.setSeason(i, now); seasonIcon(); }, get fps() { return fps; }, load: { data: t1 - t0 | 0, first: t2 - t1 | 0 },
   bench(k = 40) { frame(.016); done(); const a = performance.now(); for (let i = 0; i < k; i++) frame(.016); done(); return { ms: +((performance.now() - a) / k).toFixed(2), triangles: core.renderer.info.render.triangles, calls: core.renderer.info.render.calls, size: [pipe.size.x, pipe.size.y] }; } };

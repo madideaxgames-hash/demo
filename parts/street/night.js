@@ -1,5 +1,5 @@
 // The night of the part "street": the light in the flats, the far lamps as points, the shine of the lamps on the lake, the church lit from below.
-import { HEAD } from '../../engine/glsl.js?v=16a3e4d7';
+import { HEAD } from '../../engine/glsl.js?v=b388887a';
 
 // the light of a flat or a house: warm bulbs from 2400 to 4000 K, most about 2900 K, some rooms with one small lamp only. t, b, v: three random numbers of the window
 export const HOME = `
@@ -8,8 +8,8 @@ vec3 homeLight(float t, float b, float v){ vec3 c=t<.28?vec3(1.,.53,.25):t<.72?v
 
 // Lamps too far away for a model and a halo: a soft point that is never smaller than about two points of the screen, so that it does not flicker, and gets fainter instead.
 // iA: place and size in metres, iC: colour. Seen from above a point is drawn some 30 m nearer than it is, which lifts it over the crowns of the street: the rows of lamps show where the streets run. From the ground only 5 m, so that no lamp shines through a house
-export const SPARK_V = HEAD + `in vec3 position; in vec4 iA, iC; uniform float uPx; out vec2 vQ; flat out vec3 vC; void main(){ vec4 v=viewMatrix*vec4(iA.xyz,1.); float d=length(v.xyz), s=max(iA.w*(1.+.8*uRain),1.7*uPx*d);
-  vQ=position.xy; vC=iC.rgb*uLampOn*min(1.,.30+500./d)*exp(-d*(.00006+.0012*uRain)); v.xy+=position.xy*s; v.xyz*=1.-min((5.+85.*max(cameraPosition.y-iA.y,0.)/d)/d,.2); gl_Position=uLampOn<.004?vec4(2.,2.,2.,1.):projectionMatrix*v; }`;
+export const SPARK_V = HEAD + `in vec3 position; in vec4 iA, iC; uniform float uPx; uniform vec3 uLamp; out vec2 vQ; flat out vec3 vC; void main(){ vec4 v=viewMatrix*vec4(iA.xyz,1.); float d=length(v.xyz), s=max(iA.w*(1.+.8*uRain),1.7*uPx*d);
+  vQ=position.xy; vC=iC.rgb*uLamp*uLampOn*min(1.,.30+500./d)*exp(-d*(.00006+.0012*uRain)); v.xy+=position.xy*s; v.xyz*=1.-min((5.+85.*max(cameraPosition.y-iA.y,0.)/d)/d,.2); gl_Position=uLampOn<.004?vec4(2.,2.,2.,1.):projectionMatrix*v; }`;
 export const SPARK_F = HEAD + `in vec2 vQ; flat in vec3 vC; out vec4 o; void main(){ float d=dot(vQ,vQ); if(d>1.) discard; o=vec4(vC*(exp(-d*5.)-.0067),1.); }`;
 
 // The lamps round the lake as rippled water shows them: a long narrow streak below each, broken by the small waves. It is the share of the waves that lean just so that they mirror the lamp into the eye

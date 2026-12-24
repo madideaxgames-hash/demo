@@ -1,6 +1,6 @@
 // The shops on the ground floors: their windows and boards. One mesh for the whole district (street.py, "shops") with a shader of its own: inside the shader of the houses it made every wall slower.
-import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=16a3e4d7';
-import { LINES } from './houses.js?v=16a3e4d7';
+import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=b388887a';
+import { LINES } from './houses.js?v=b388887a';
 
 // Scenery one behind another, as on a stage. The pictures come from goods.js; GOODS: points across a sheet of 4 m
 const STAGE = `

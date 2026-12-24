@@ -1,7 +1,7 @@
 // The materials of the towers: place() puts a vertex where the storeys stand and cuts the tower with a level plane, SOLID paints everything that is built,
 // PANE is the glass of the closed storeys (mirror of the surroundings, a room by formula behind it), RAIL the thin clear glass of railings and of the opened storey.
-import { HEAD, LIGHT, NOISE } from '../../engine/glsl.js?v=16a3e4d7';
-import { AROUND } from '../../engine/around.js?v=16a3e4d7';
+import { HEAD, LIGHT, NOISE } from '../../engine/glsl.js?v=b388887a';
+import { AROUND } from '../../engine/around.js?v=b388887a';
 
 // The base colours, linear. Others may take them (index.js, look), so that what they draw agrees with the towers. rail, frame and fin are the middle of a range: every piece has its own tone
 export const LOOK = { band: [.835, .812, .772], soffit: [.45, .285, .16], deck: [.52, .485, .43], rail: [.415, .3275, .2325], frame: [.0525, .0495, .0475], fin: [.3015, .1905, .095], cap: [.042, .037, .032] };
@@ -33,7 +33,7 @@ vec3 place(out vec3 N, out float ok, out float n, out float cap, out float y0){
 `;
 // the lamps of a flat: what light a room has in the evening. q: which corner of the storey (4, 5: the small flats), k: what room
 const ROOM = `uniform float uLitK;
-vec3 roomLit(float t, float n, float q, float k){ if(k>4.5) return vec3(1.,.72,.42); float h=h1(vec2(q*7.3+k*3.1+t*37.,n*1.7+3.)), g=h1(vec2(n*2.3+k,q*5.1+t*11.)); float home=h1(vec2(q*3.7+t*19.+.5,n*2.9+1.)), share=(home<.52?.05:k<.5?.85:k<1.5?.50:.42)*uLitK;      // home: in half of the flats nobody is at home or they sleep
+vec3 roomLit(float t, float n, float q, float k){ if(k>4.5) return vec3(1.,.72,.42); float h=h1(vec2(q*7.3+k*3.1+t*37.,n*1.7+3.)), g=h1(vec2(n*2.3+k,q*5.1+t*11.)); float home=h1(vec2(q*3.7+t*19.+.5,n*2.9+1.)), share=(home<.52?.05:k<.5?.85:k<1.5?.50:.42)*uLitK*uLit/.42;      // home: in half of the flats nobody is at home or they sleep
   return h<share?mix(vec3(1.,.47,.16),vec3(1.,.67,.36),fract(h*91.))*(.50+1.05*pow(fract(g*37.),1.6)):vec3(0); }
 float cornerOf(vec2 p, float t, float n){ float c=t>.5&&n>16.5?4.:0.; return (p.x<c?0.:1.)+(p.y<0.?0.:2.)+(t>.5&&n<16.5&&abs(p.x)<5.?4.:0.); }
 `;
@@ -65,8 +65,8 @@ void main(){
   if(k==0||k==12){                                             // the white ribbon: fine pale concrete with joints, a little dust under the upper edge
     c=(k==0?${rgb(LOOK.band)}:vec3(.74,.72,.68))*(.955+.075*fbm3(q*vec2(.45,.8)+vI.x*3.7)); float st=fbm3(vec2(q.x*2.6,q.y*.22)+vI.x*1.3); c*=mix(vec3(1),vec3(.90,.885,.86),smoothstep(.48,.80,st)*.75*step(a.y,.6)); if(flatFace&&k==0){ float j=abs(fract(q.x/2.6+.5)-.5)*2.6; c*=1.-.34*(1.-smoothstep(.005,.007+px,j))*min(.012/max(px,.012),1.); }
     r=.42; sp=.55; F0=vec3(.045); lod=5.; if(a.y>.8&&vN.y<0.) ao*=.80;
-    if(k==0&&vI.y<1.5&&night>.001){ float h=vL.y; float on=vW.x>.001?1.:.35; e+=c*WARM*night*on*(vN.y<-.35?.20:.055)*(1.+2.*vD.y); e+=c*vW*night*.10; }   // the light of the soffits lies on the edge
-    if(k==0&&vI.y>1.5) e+=c*WARM*night*(vN.y<-.35?.55:.06); }
+    if(k==0&&vI.y<1.5&&night>.001){ float h=vL.y; float on=vW.x>.001?1.:.35; e+=c*WARM*uOwn*night*on*(vN.y<-.35?.20:.055)*(1.+2.*vD.y); e+=c*vW*night*.10; }   // the light of the soffits lies on the edge
+    if(k==0&&vI.y>1.5) e+=c*WARM*uOwn*night*(vN.y<-.35?.55:.06); }
   else if(k==1){ vec2 g=q/vec2(2.4,1.65); vec2 f=abs(fract(g)-.5); c=vec3(.595,.572,.530)*(.90+.16*fbm3(q*.55+7.)+.05*(vn(q*13.)-.5)*mid)*(.965+.07*h1(floor(g)+3.)); float st=fbm3(vec2(q.x*3.1,q.y*.18)); c*=1.-.13*smoothstep(.5,.85,st); c*=1.-.32*(1.-smoothstep(.004,.006+px,min((.5-f.x)*2.4,(.5-f.y)*1.65)))*min(.01/max(px,.01),1.)*step(1.5,vI.y);
     vec2 h=(abs(fract(g)-.5)-vec2(.32,.30))*vec2(2.4,1.65); c*=1.-.45*(1.-smoothstep(.014,.019,length(h)))*fine*step(1.5,vI.y); r=.74; sp=.25; e=c*vW*night*.22; }
   else if(k==2||k==17){ vec2 g=k==17?L.zx:(abs(L.x)>abs(L.z)?L.zx:L.xz).yx; if(vI.y>1.5) g=L.xz; float w=k==17?.145:.115, b=g.x/w, i=floor(b), f=fract(b), m=1.-smoothstep(.02,.35,px/w); c=(k==17?vec3(.405,.230,.108):${rgb(LOOK.soffit)})*(.84+.30*mix(.5,h1(vec2(i,floor(g.y/2.7+h1(vec2(i,3.))))),m))*(1.+.22*(fbm3(vec2(g.x*24.,g.y*1.2+i))-.5)*mid)*mix(.93,.60+.40*smoothstep(0.,.10,min(f,1.-f)),m); r=.55; sp=.35; if(k==2&&vN.y<-.5){ ao*=.9; e=c*(uSunCol*max(uSunDir.y,0.)*.20+mix(hzn(N),uZenith,.4)*uAmb.x*.17)*(1.-uNight); } }      // the floor under it throws light back
@@ -77,16 +77,16 @@ void main(){
   else if(k==4){ c=mix(vec3(.030,.029,.029),vec3(.075,.070,.066),tone); F0=vec3(.10,.095,.09); r=.42; sp=.6; e=vW*night*.012; }
   else if(k==5||k==14||k==10){ vec2 sz=k==5?vec2(.9,.6):k==14?vec2(1.2):vec2(.8,.8); vec2 g=L.xz/sz; if(k!=14) g.x+=.5*mod(floor(g.y),2.); vec2 f=abs(fract(g)-.5); float j=smoothstep(.5-.008/sz.x-px*.6,.5,max(f.x,f.y))*(1.-smoothstep(.015,.07,px)); c=(k==5?${rgb(LOOK.deck)}:k==14?vec3(.60,.565,.505):vec3(.42,.405,.38))*(.92+.13*mix(.5,h1(floor(g)),1.-smoothstep(.1,.5,px)))*(.96+.08*fbm3(L.xz*1.7))*(1.-.42*j);
     if(k==14&&a.y<.5) c=vec3(.52,.49,.44)*(.92+.12*fbm3(q*vec2(1.2,3.))); r=k==14?.30:.66; sp=k==14?.7:.35; }
-  else if(k==6){ c=vec3(.9,.8,.65); e=vec3(1.,.70,.38)*mix(.9,11.,night)*(vI.y>1.5||dot(vW,vec3(1))>0.||night<.01?1.:.25); r=.5; }
+  else if(k==6){ c=vec3(.9,.8,.65); e=vec3(1.,.70,.38)*uOwn*mix(.9,11.,night)*(vI.y>1.5||dot(vW,vec3(1))>0.||night<.01?1.:.25); r=.5; }
   else if(k==7){ c=vec3(.080,.054,.036); r=.6; sp=.3; e=c*(mix(hzn(N),uZenith,.4)*uAmb.x*.30+uSunCol*max(uSunDir.y,0.)*.06)*(1.-.8*uNight); }
   else if(k==8) c=vec3(.76,.735,.69)*(.97+.05*fbm3(q));
   else if(k==9){ c=vec3(.56,.54,.50)*(.90+.2*fbm3(q*.9)); r=.85; }
   else if(k==13){ c=vec3(.085,.060,.040)*(.7+.6*vn(L.xz*9.)); r=1.; sp=0.; }
   // the light of the small lamps in the soffits: pools on the floors, halos round the lamps; the light of the rooms near the glass
-  if(night>.001&&vD.y>.5&&vK.y>=0){ vec4 A=uPoolAt[vK.y]; vec2 g=(L.xz-A.xy)/A.zw+.5; vec2 s=texture(uPools,vec3(g,float(vK.y))).rg; float on=vI.y>1.5?1.:vK.y>1?.78:vW.x>.001?.25+.55*min(vW.x,1.):.10; e+=c*WARM*night*on*(vN.y>0.?s.x*(vK.y==6?.62:vK.y==3||vK.y==5?.80:.55):s.y*2.6+(vK.y==3||vK.y==5?.20:.07)); }
+  if(night>.001&&vD.y>.5&&vK.y>=0){ vec4 A=uPoolAt[vK.y]; vec2 g=(L.xz-A.xy)/A.zw+.5; vec2 s=texture(uPools,vec3(g,float(vK.y))).rg; float on=vI.y>1.5?1.:vK.y>1?.78:vW.x>.001?.25+.55*min(vW.x,1.):.10; e+=c*WARM*uOwn*night*on*(vN.y>0.?s.x*(vK.y==6?.62:vK.y==3||vK.y==5?.80:.55):s.y*2.6+(vK.y==3||vK.y==5?.20:.07)); }
   if(night>.001&&vI.y<1.5&&vD.y>.5&&a.y>.7){ vec2 h=vI.y>.5?vec2(vI.x>16.5?11.:15.,11.):vec2(11.); vec2 p=abs(L.xz-vec2(vI.y>.5&&vI.x>16.5?4.:0.,0.))-h; float d=max(max(p.x,p.y),0.); e+=c*vW*night*uWinGlow*.24*exp(-d*.95); }
-  if(night>.001&&vI.y<1.5&&(k==8||k==9||k==14||k==16)) e+=c*WARM*night*(a.y>.7?.34:.42);      // the rooms of an opened storey are lit
-  if((k==3||k==15)&&night>.001){ float w=vI.y>1.5?.55*exp(-(vP.y-.45)*.55)+.7*exp(-(5.2-vP.y)*.8):vI.z*2.1*pow(clamp(1.-(vL.y-.2)/3.1,0.,1.),2.5)+.022; if(vI.y<.5&&vI.x>24.5) w=N.y<-.5?.24:N.y>.5?0.:.06; e+=c*vec3(1.,.56,.25)*night*w*2.6; }       // a line of light at the foot of the blades where they stand on the ribbon
+  if(night>.001&&vI.y<1.5&&(k==8||k==9||k==14||k==16)) e+=c*WARM*uOwn*night*(a.y>.7?.34:.42);      // the rooms of an opened storey are lit
+  if((k==3||k==15)&&night>.001){ float w=vI.y>1.5?.55*exp(-(vP.y-.45)*.55)+.7*exp(-(5.2-vP.y)*.8):vI.z*2.1*pow(clamp(1.-(vL.y-.2)/3.1,0.,1.),2.5)+.022; if(vI.y<.5&&vI.x>24.5) w=N.y<-.5?.24:N.y>.5?0.:.06; e+=c*vec3(1.,.56,.25)*uOwn*night*w*2.6; }       // a line of light at the foot of the blades where they stand on the ribbon
   if(k==18||vD.w>.99&&vN.y>.5){ c=${rgb(LOOK.cap)}; e=vec3(0); F0=vec3(0); r=.9; sp=0.; ao=1.; }      // the edge of the cut
   float gl=over(); if(gl>.001) e+=c*vec3(1.,.66,.34)*gl*(k==0||k==2||k==11?mix(3.2,.55,uNight):mix(1.1,.16,uNight));
 #ifdef LITE
@@ -202,10 +202,10 @@ void main(){
 #endif
   if(uNight<.95||kind>=5||max(vW.r,vW.g)*uLampOn>.003){ if(vPic.x>=0.){ Shot s=photo(p,dl,seed,px); pic=1.; li=s.li; h.k=s.k; h.q=p+dl*s.k; h.glow=s.glow; h.c=s.c; free_=s.open_; } else h=inside(p,dl,W,seed,px); }
   float dg=min(min((mask&1)==1?h.q.x-vBox.x:99.,(mask&2)==2?vBox.y-h.q.x:99.),min((mask&4)==4?h.q.z-vBox.z:99.,(mask&8)==8?vBox.w-h.q.z:99.)); dg=max(dg,0.);
-  vec3 lampAt=h.q-vec3((vBox.x+vBox.y)*.5,H-.4,(vBox.z+vBox.w)*.5); float lamp=kind>=5?.80:1.35/(1.+.15*dot(lampAt,lampAt)); vec3 Lr=vW*uWinGlow*uLampOn*1.45; if(kind>=5) Lr=vec3(1.,.70,.40)*mix(pod?1.05:.45,.82,uLampOn);       // the public rooms are lit by day too
+  vec3 room=mix(vec3(1.),uWinGlow/1.9,uLampOn), lampAt=h.q-vec3((vBox.x+vBox.y)*.5,H-.4,(vBox.z+vBox.w)*.5); float lamp=kind>=5?.80:1.35/(1.+.15*dot(lampAt,lampAt)); vec3 Lr=vW*uWinGlow*uLampOn*1.45; if(kind>=5) Lr=vec3(1.,.70,.40)*mix(pod?1.05:.45,.82,uLampOn)*room;       // the public rooms are lit by day too
   // the sun on the floor and on the furniture behind the glass
   float sunIn=0.; if(uSunDir.y>.02&&uNight<.5){ vec2 way=vec2(sl.x>0.?((mask&2)==2?(vBox.y-h.q.x)/sl.x:99.):((mask&1)==1?(vBox.x-h.q.x)/sl.x:99.),sl.z>0.?((mask&8)==8?(vBox.w-h.q.z)/sl.z:99.):((mask&4)==4?(vBox.z-h.q.z)/sl.z:99.)); float w=min(way.x,way.y), over_=before==1?2.2:before==2?1.5:before==3?2.6:.6, l=w+over_/max(way.x<way.y?abs(sl.x):abs(sl.z),.05); sunIn=step(w,90.)*smoothstep(.1,-.1,h.q.y+sl.y*l-(H-.1)); }
-  vec3 I; if(h.glow<-.5) I=h.c+Lr*vec3(.085,.065,.050); else if(pic>.5&&kind>=5) I=mix(vec3(dot(h.c,vec3(.25,.65,.1))),h.c,mix(.72,1.,uLampOn))*(mix(vec3(.93,1.,1.10),vec3(1.,.97,.94),uLampOn)*mix(pod?1.45:.6,.74,uLampOn)*(.80+h.glow*2.8)+uSunCol*sunIn*sh*.35); else if(pic>.5) I=h.c*(am2*uAmb.x*.62*li.y*(before==0?1.12:.86)+uSunCol*sunIn*sh*.55+Lr*vec3(.96,1.,1.10)*(.44*li.x+h.glow*2.6)); else I=h.c*(am2*uAmb.x*.46/(1.+dg*dg*.16)*(before==0?1.12:.86)+uSunCol*sunIn*sh*.55+Lr*(.62*lamp+max(h.glow,0.)*3.6)); if(free_>.004) I=mix(I,beyond(W)+Lr*vec3(.085,.065,.050),free_);
+  vec3 I; if(h.glow<-.5) I=h.c+Lr*vec3(.085,.065,.050); else if(pic>.5&&kind>=5) I=mix(vec3(dot(h.c,vec3(.25,.65,.1))),h.c,mix(.72,1.,uLampOn))*(mix(vec3(.93,1.,1.10),vec3(1.,.97,.94),uLampOn)*room*mix(pod?1.45:.6,.74,uLampOn)*(.80+h.glow*2.8)+uSunCol*sunIn*sh*.35); else if(pic>.5) I=h.c*(am2*uAmb.x*.62*li.y*(before==0?1.12:.86)+uSunCol*sunIn*sh*.55+Lr*vec3(.96,1.,1.10)*(.44*li.x+h.glow*2.6)); else I=h.c*(am2*uAmb.x*.46/(1.+dg*dg*.16)*(before==0?1.12:.86)+uSunCol*sunIn*sh*.55+Lr*(.62*lamp+max(h.glow,0.)*3.6)); if(free_>.004) I=mix(I,beyond(W)+Lr*vec3(.085,.065,.050),free_);
   // curtains at the ends of the bay, thin ones over the whole bay in some rooms, blinds from above in others
   if(kind<4){ float s2=fract(seed*37.7), cw=.30+.55*s2, edge=min(vG.y>.5?xx:9.,vG.z>.5?1.-xx:9.), cu=seed<.72?smoothstep(cw+.02+px*.5,cw-.02-px*.5,edge):0., bl=s2>.80?smoothstep(.012+aa*.3,-.012,H*(.30+.5*seed)-y):0., sheer=seed>.60&&seed<.80?.62:0., s=m+.02*sin(y*2.+seed*9.), fo=mix(.88,.78+.22*sin(s*46.+sin(y*1.3+seed*9.)*.7)*(.6+.4*sin(s*17.+seed*5.)),fine), cl=max(max(cu*.95,bl),sheer*(1.-cu)); vec3 cc=mix(vec3(.80,.77,.71),mix(vec3(.62,.59,.55),vec3(.55,.47,.38),step(.7,s2)),step(.45,fract(seed*7.7)))*(bl>cu?.92:fo);
     I=mix(I,cc*(am2*uAmb.x*.42+uSunCol*sh*max(dot(N,uSunDir),0.)*.28+Lr*vec3(1.,.93,.84)*.42),cl); }

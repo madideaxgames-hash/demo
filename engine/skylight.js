@@ -1,6 +1,6 @@
 // Soft light of the sky and of the neighbours. Once, at the start: for a grid of points over the piece, how much sky each one sees and from which side,
 // and what colour the things around it have. The materials read it (skyVis in glsl.js), so yards, walls in shade and the ground under trees get their own light.
-import * as T from '../vendor/three.module.js?v=16a3e4d7';
+import * as T from '../vendor/three.module.js?v=b388887a';
 
 export const TOP = 60, LEVELS = 14, POW = 1.7;                    // the highest level, metres; the levels are closer together near the ground
 const VS = `precision highp float; in vec3 position; out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;

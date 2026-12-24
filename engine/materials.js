@@ -1,6 +1,6 @@
 // The city's materials. The facade, road and roof code follows unreal/scripts/facade_kit.py and road_materials.py.
-import * as T from '../vendor/three.module.js?v=16a3e4d7';
-import { HEAD, LIGHT, WINDOW, WATER } from './glsl.js?v=16a3e4d7';
+import * as T from '../vendor/three.module.js?v=b388887a';
+import { HEAD, LIGHT, WINDOW, WATER } from './glsl.js?v=b388887a';
 
 // pale paints fade in the sun, strong ones keep their colour
 const PALE = `vec3 pale(vec3 c){ float h=max(c.r,max(c.g,c.b)), s=(h-min(c.r,min(c.g,c.b)))/max(h,.001); return mix(c,dot(c,vec3(.3,.6,.1))*vec3(1.02,1.,.965),.22*(1.-smoothstep(.40,.62,s))); }
@@ -363,7 +363,7 @@ const DEPTH_F = HEAD + `out vec4 o; void main(){ o=vec4(1.); }`;
 const DEPTH_TREE_F = HEAD + `uniform sampler2DArray uTex; in vec3 vU; out vec4 o; void main(){ if(texture(uTex,vec3(vU.xy,floor(vU.z+.5))).a<(vU.z>16.5&&vU.z<17.5?.20:.42)) discard; o=vec4(1.); }`;
 
 const GLOW_V = HEAD + `in vec3 position; in vec4 iA; in vec4 iC; out vec2 vQ; out vec3 vC; void main(){ vec4 v=viewMatrix*vec4(iA.xyz,1.); float s=iA.w*(1.+.0018*length(v.xyz))*(1.+.8*uRain); v.xy+=position.xy*s; v.z+=.6; vQ=position.xy; vC=iC.rgb; gl_Position=projectionMatrix*v; }`;
-const GLOW_F = HEAD + `in vec2 vQ; in vec3 vC; out vec4 o; void main(){ float d=length(vQ); float f=pow(max(1.-d,0.),3.)*(1.+.7*uRain); o=vec4(vC*f*uLampOn*.55,1.); }`;
+const GLOW_F = HEAD + `uniform vec3 uLamp; in vec2 vQ; in vec3 vC; out vec4 o; void main(){ float d=length(vQ); float f=pow(max(1.-d,0.),3.)*(1.+.7*uRain); o=vec4(vC*f*uLampOn*.55*uLamp,1.); }`;
 const BEAM_V = HEAD + `in vec3 position; in vec4 iA; in vec4 iC; out vec2 vQ; out float vF; void main(){ float c=cos(iA.w),s=sin(iA.w); mat3 R=mat3(c,0,-s,0,1,0,s,0,c); vec3 p=R*vec3(position.x*13.+iC.x,.06,position.z*3.6)+iA.xyz; vQ=vec2(position.x,position.z); vF=iC.w; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 const BEAM_F = HEAD + `in vec2 vQ; in float vF; out vec4 o; void main(){ float x=clamp(vQ.x,0.,1.), w=.18+.75*x; float f=smoothstep(w,w*.2,abs(vQ.y))*smoothstep(0.,.12,x)*pow(1.-x,1.6); o=vec4(vec3(1.,.9,.7)*f*(.26+.10*uWet)*uCarOn*abs(vF),1.); }`;
 // falling drops: thin quads in a box that follows the camera; uBoxR: middle, size
@@ -381,9 +381,9 @@ void main(){ float i=float(gl_InstanceID); float t=uTime*(2.6+h1(vec2(i,2.))*1.2
   vec4 m=textureLod(uMask,tileUV(P),0.); vec2 ed=tileUV(P); float ok=step(m.r,.45)*step(m.b,.5)*step(0.,min(min(ed.x,ed.y),min(1.-ed.x,1.-ed.y)))*step(h1(vec2(i,9.)),uRain); vec4 v=viewMatrix*vec4(P,1.); float sz=(.03+.05*f)*ok; v.xyz+=vec3(position.x*sz,(position.y*.5+.5)*sz*1.5,.05); vQ=vec2(position.x,position.y*.5+.5); vC=((uHorizon*.35+uZenith*.2)*mix(.8,.7,uNight)+near(P+vec3(0,.1,0))*.2)*(1.-f)*uRain*(1.-smoothstep(7.,17.,length(P-cameraPosition))); gl_Position=projectionMatrix*v; }`;
 const SPLASH_F = HEAD + `in vec2 vQ; in vec3 vC; out vec4 o; void main(){ vec2 q=vec2(abs(vQ.x),vQ.y); float a=smoothstep(.16,.0,length(q-vec2(.62,.62)))+smoothstep(.13,.0,length(q-vec2(.25,.86))); a*=.7; o=vec4(vC*a,1.); }`;
 const SKY_V = HEAD + `in vec3 position; out vec3 vD; uniform mat4 uInvVP; void main(){ vec4 a=uInvVP*vec4(position.xy,1.,1.); vD=a.xyz/a.w-cameraPosition; gl_Position=vec4(position.xy,.99999,1.); }`;
-const SKY_F = HEAD + LIGHT + `in vec3 vD; out vec4 o; uniform vec3 uMoonDir; uniform float uDisc; uniform sampler2D uSkyPic;
+const SKY_F = HEAD + LIGHT + `in vec3 vD; out vec4 o; uniform vec3 uMoonDir; uniform float uDisc, uCover; uniform sampler2D uSkyPic;      // uCover: how much of the clouds is there, 1 as they were painted
 // clouds: a panorama (arch/tools/sky.py): how much they cover, their light with the sun low in the east, high, low in the west
-vec3 clouds(vec3 c, vec3 d){ vec4 q=textureLod(uSkyPic,vec2(atan(d.z,d.x)/6.28319+uTime*.00016,pow(clamp(asin(min(d.y,1.))/1.5708,0.,1.),.6)*.998+.001),0.); if(q.r<.003) return c;
+vec3 clouds(vec3 c, vec3 d){ vec4 q=textureLod(uSkyPic,vec2(atan(d.z,d.x)/6.28319+uTime*.00016,pow(clamp(asin(min(d.y,1.))/1.5708,0.,1.),.6)*.998+.001),0.); q.r=min(q.r*uCover,1.); if(q.r<.003) return c;
   float low=1.-smoothstep(.12,.55,uSunAt.y), l=mix(q.b,uSunAt.x>0.?q.g:q.a,low), s=max(dot(d,uSunAt),0.); vec3 h=hzn(d);
   vec3 cl=uSunCol*l*(mix(.86,.40,low)+.75*pow(s,6.)*(1.-q.r*.6)*low)+mix(mix(h,vec3(dot(h,vec3(.33))),.5*(1.-low)),uZenith,.45*low+.12)*(mix(.66,.42,low)+.34*l)+uGlow*low*l*.20+vec3(.030,.021,.020)*uLampOn*(1.-l);
   return mix(c,mix(h*uClear.rgb,cl,smoothstep(0.,.10,d.y)*.6+.4),q.r*(1.-uRain)*smoothstep(.004,.03,d.y)*mix(.94,.30,uNight)); }

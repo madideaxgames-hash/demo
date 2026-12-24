@@ -1,7 +1,7 @@
 // The land behind the suburb up to the horizon (country.py makes it): hills with fields in several shades, separate woods, and the two big roads that run on until the haze takes them.
-import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=16a3e4d7';
-import { SITE } from './look.js?v=16a3e4d7';
-import { ROADS } from './roads.js?v=16a3e4d7';
+import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=b388887a';
+import { SITE } from './look.js?v=b388887a';
+import { ROADS } from './roads.js?v=b388887a';
 
 // the coarse shadow map ends at the edge of the disc; without this its last row would be drawn out over the fields as long dark stripes
 const OPEN = LIGHT.replace('return texture(uShadowFar,q);', 'return any(greaterThan(abs(q.xy-.5),vec2(.498)))?1.:texture(uShadowFar,q);');

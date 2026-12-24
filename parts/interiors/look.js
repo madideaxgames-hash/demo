@@ -1,16 +1,16 @@
 // What the rooms look like: floors, walls, tiles, slats, stone, and how the baked light gets on them and on the furniture. Used by cut.js (the storey from above) and room.js (the walk).
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=16a3e4d7';
-import { SURFACE as THEIRS } from '../furniture/look.js?v=16a3e4d7';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=b388887a';
+import { SURFACE as THEIRS } from '../furniture/look.js?v=b388887a';
 // where a surface looks straight into the eye, 1 - nv may be a hair under zero, and its power is then no number: a black dot
 const SURFACE = THEIRS.replace(/pow\(1\.-nv,/g, 'pow(max(1.-nv,0.),');
-import { FINISH_GLSL } from './finish.js?v=16a3e4d7';
-import { AIRS, PARTS } from './data.js?v=16a3e4d7';
+import { FINISH_GLSL } from './finish.js?v=b388887a';
+import { AIRS, PARTS } from './data.js?v=b388887a';
 
 export const EVE = 'vec3(1.,.745,.49)';        // the colour of the lamps
 export const STEADY = 'vec3(1.,.86,.70)';     // in rooms without a window: they burn all day, the eye takes them for white
 
 // the parts of the baked light -> one picture for the light of this moment. Drawn again only when the light or the finish changes. rgb: light in the closed room; a: how open to the sky when the storey is cut
-export const DEVELOP = `precision highp float; precision highp int; uniform sampler2D uSheet; uniform vec4 uParts[${PARTS.length}]; uniform vec3 uStrip[3], uFm, uWc; uniform vec2 uAlb; uniform float uDayK, uLampA, uLampB; out vec4 o;
+export const DEVELOP = `precision highp float; precision highp int; uniform sampler2D uSheet; uniform vec4 uParts[${PARTS.length}]; uniform vec3 uStrip[3], uFm, uWc, uHue; uniform vec2 uAlb; uniform float uDayK, uLampA, uLampB; out vec4 o;
 #ifdef DAYMAP
 // the mean colour of the city on each side (room.js); the eye gets used to the blue of the sky
 uniform sampler2D uDay; uniform float uMix; vec3 side(int i){ vec3 c=mix(texelFetch(uDay,ivec2(i,0),0).rgb,texelFetch(uDay,ivec2(i,1),0).rgb,uMix); return mix(vec3(dot(c,vec3(.25,.6,.15))),c,.42)*vec3(1.04,1.,.95); }
@@ -21,7 +21,7 @@ float part(int i){ vec4 q=uParts[i]; if(q.z<=0.) return 0.; float v=texelFetch(u
 // another floor and other walls give more or less light back
 vec3 tint(float f, float w){ return (1.-f*uAlb.x)/max(1.-f*uFm,.05)*(1.-w*uAlb.y)/max(1.-w*uWc,.05); }
 void main(){ vec3 d=side(0)*part(0)+side(1)*part(1)+side(2)*part(2)+side(3)*part(3)+uStrip[0]*part(4)+uStrip[1]*part(5)+uStrip[2]*part(6); float f=min(part(10),.95), w=min(part(11),.95), g=min(part(12),.95), h=min(part(13),.95);
-  o=vec4(d*uDayK*tint(f,w)+(${EVE}*part(7)*uLampA+${STEADY}*part(8)*uLampB)*tint(g,h),part(9)); }`;
+  o=vec4(d*uDayK*tint(f,w)+(${EVE}*part(7)*uLampA+${STEADY}*part(8)*uLampB)*uHue*tint(g,h),part(9)); }`;
 
 // the light at a place in the air of a room, for a face that looks along n: six numbers at every point of a grid
 export const AIR = `

@@ -1,6 +1,6 @@
 // The built things of the yard (yard.py): floors, planters, benches, steps, the deck, the pool, railings. One material paints them all, the vertex says with what.
-import { HEAD, LIGHT, WATER } from '../../engine/glsl.js?v=16a3e4d7';
-import { SURFACES, DEPTH } from '../../engine/solid.js?v=16a3e4d7';
+import { HEAD, LIGHT, WATER } from '../../engine/glsl.js?v=b388887a';
+import { SURFACES, DEPTH } from '../../engine/solid.js?v=b388887a';
 
 // models stand in the frame of the site: x = u, z = v; uSite: cos, sin of its turn
 const V = HEAD + `uniform vec2 uSite; in vec3 position; in vec4 aN, aC; out vec3 vP, vN, vL, vM; out vec4 vC; flat out int vK;
@@ -43,7 +43,7 @@ void main(){ vec3 V=normalize(cameraPosition-vP), N=normalize(vN), M=normalize(v
   vec3 s=soft(vL+M*.14*(1.-up)), c=vC.rgb; float ao=vC.a*mix(mix(1.,s.r,.35),s.r,up); Surf S;
   if(vK<40){ S=made(vK,c,ao,vP,vL,M,N,.37,px); if(vK==9){ S.emi*=.62; S.alb*=.6; } }
   else { float r=.7, sp=.3; c=paved(vK,c,q,max(dq.x,dq.y)*.75+.25*px,r,sp,hard); S=Surf(c,N,r,sp,ao,0.,vec3(0)); }
-  if(uLampOn>.002&&vK!=9){ float g=s.b*s.b; S.emi+=S.alb*vec3(1.,.56,.24)*g*uLampOn*mix(1.5*exp(-max(vL.y-(vL.y>3.?6.:.12),0.)*1.4),3.1,up); }
+  if(uLampOn>.002&&vK!=9){ float g=s.b*s.b; S.emi+=S.alb*vec3(1.,.56,.24)*uOwn*g*uLampOn*mix(1.5*exp(-max(vL.y-(vL.y>3.?6.:.12),0.)*1.4),3.1,up); }
   bool roof=vL.y>3.; float px2=max(px,.001);
   if(vK>=40&&up>.5){ if(!roof) s.g*=mix(1.,.25,smoothstep(-16.4,-14.,vL.z+1.8*(fbm3(vL.xz*.7)-.5)));      // where the pavement of the town begins nobody has swept so well
     if(uFall>.002) S.alb=litter(S.alb,vP.xz,vK==42?.55:vK==43?.42:clamp((1.-s.g)*.30+(1.-s.r)*1.1+.05,0.,.9),px2); gSnow=hard<.5?1.05:mix(.92,.13,s.g)+.9*(1.-s.r)*.5; if(vK==41) gSnow=.14; gSnow+=.26*uPile*(1.-min(gSnow,1.)); S.alb*=mix(1.,.80,uSnow*hard*.7); }

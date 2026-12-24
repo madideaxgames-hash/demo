@@ -1,10 +1,10 @@
 // The walk inside a flat. The city is not drawn then: it is photographed from the place of the visitor into a cube, and again when the light or the weather changes. Drawn through core.stage.
 // The light is baked in parts (light.py); they are mixed by the hour, the weather and the season with the colours the photograph has on each side. The sun itself, the mirrors and the polished floor are real.
-import * as T from '../../vendor/three.module.js?v=16a3e4d7';
-import { AIR, DEVELOP, FINISH_GLSL, HEAD, LIGHT, SKIN, SURFACE } from './look.js?v=16a3e4d7';
-import { FINISH } from './finish.js?v=16a3e4d7';
-import { PARTS } from './data.js?v=16a3e4d7';
-import { navigator, WIDTH } from './navigate.js?v=16a3e4d7';
+import * as T from '../../vendor/three.module.js?v=b388887a';
+import { AIR, DEVELOP, FINISH_GLSL, HEAD, LIGHT, SKIN, SURFACE } from './look.js?v=b388887a';
+import { FINISH } from './finish.js?v=b388887a';
+import { PARTS } from './data.js?v=b388887a';
+import { navigator, WIDTH } from './navigate.js?v=b388887a';
 
 const EYE = 1.58, HC = 3, DAY = 12.5, LAMP = 2.9, v = x => ({ value: x }), V3 = (...a) => new T.Vector3(...a), sat = x => Math.min(Math.max(x, 0), 1), soft = k => { k = sat(k); return k * k * (3 - 2 * k); };
 // everything is computed in the frame of the flat: uEyeL, uSunL are the eye and the sun there
@@ -139,7 +139,7 @@ export function makeRoom(core, load, { towers, cut } = {}) {
   // the meshes of a flat type; a type is prepared once
   async function kind(K) {
     if (flats.has(K)) return flats.get(K); targets(); const d = await load(K), [w, h] = d.size, F = d.D.floor, own = { d, nav: navigator(d.ground), floor: [new T.Vector4(F[0], F[1], F[2], F[3]), new T.Vector4(F[4], F[5], F[6], F[7])], air: Array.from({ length: d.air.length / 4 }, (_, i) => new T.Vector4(...d.air.subarray(i * 4, i * 4 + 4))), lit: new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false }) };
-    own.dev = raw('#define DAYMAP\n' + DEVELOP, { uSheet: v(d.light), uParts: v(Array.from({ length: d.at.length / 4 }, (_, i) => new T.Vector4(...d.at.subarray(i * 4, i * 4 + 4)))), uDay: v(rt.day.texture), uMix: s.uMix, uStrip: v([0, 1, 2].map(() => V3())), uFm: FINISH.uFm, uWc: FINISH.uWc, uAlb: v(new T.Vector2(...d.albedo)), uDayK: v(DAY), uLampA: v(0), uLampB: v(0) }); own.pass = pass(own.dev); own.mean = means(d);
+    own.dev = raw('#define DAYMAP\n' + DEVELOP, { uSheet: v(d.light), uParts: v(Array.from({ length: d.at.length / 4 }, (_, i) => new T.Vector4(...d.at.subarray(i * 4, i * 4 + 4)))), uDay: v(rt.day.texture), uMix: s.uMix, uStrip: v([0, 1, 2].map(() => V3())), uFm: FINISH.uFm, uWc: FINISH.uWc, uAlb: v(new T.Vector2(...d.albedo)), uDayK: v(DAY), uLampA: v(0), uLampB: v(0), uHue: v(core.tuned.hue) }); own.pass = pass(own.dev); own.mean = means(d);
     const { A, B, C, E, G, H } = M; const things = d.things; await core.breath(); const few = d.thingsFar, glass = panes(d.D); await core.breath();
     own.meshes = [put(d.walk, A, scene), put(things, B, scene, 1), put(glass, M.pane, scene, 20), put(d.walk, A, far), put(few, B, far, 1), put(d.block, C, cast), put(few, E, cast)];
     // first only the depth of everything: then the costly colour is computed once for a pixel
@@ -174,7 +174,7 @@ export function makeRoom(core, load, { towers, cut } = {}) {
     const L = s.uSunL.value, e = Math.max(L.y, .02), o = s.uTwin3.value, H = s.uTwinH.value, b = d.D.full, c = [b.reduce((a, p) => a + p[0], 0) / b.length, 1, b.reduce((a, p) => a + p[1], 0) / b.length]; let t0 = 0, t1 = 1e9; ['x', 'y', 'z'].forEach((k, i) => { const D = L[k] || 1e-5, p = (o[k] - H[k] - c[i]) / D, w = (o[k] + H[k] - c[i]) / D; t0 = Math.max(t0, Math.min(p, w)); t1 = Math.min(t1, Math.max(p, w)); });
     const free = t1 > t0 ? .06 : 1, col = u.uSunCol.value, f = FINISH.uFm.value; [-L.x, L.z, L.x].forEach((n, i) => { const k = n > .02 ? Math.min(Math.max(HC * n / e - 1.9, 0) / 1.7, 1.6) * e * free * (1 - .45 * u.uClouds.value) : 0; q.uStrip.value[i].set(col.x * f.x * k, col.y * f.y * k, col.z * f.z * k); }); }
   // the light of this minute; on a rainy day somebody has switched the lamps on
-  function develop() { const q = d.own.dev.uniforms, K = LAMP / Math.max(base().exposure, .2); s.uLampIn.value = Math.max(u.uLampOn.value, .62 * soft(u.uRain.value * 1.4)); q.uLampA.value = s.uLampIn.value * K; q.uLampB.value = K * 1.3; strips(q); s.uOutK.value = d.out / DAY; const w = r.getRenderTarget(); r.setRenderTarget(d.own.lit); r.render(d.own.pass, rt.light); r.setRenderTarget(w); }
+  function develop() { const q = d.own.dev.uniforms, K = LAMP / Math.max(base().base, .2) * core.tuned.rooms; s.uLampIn.value = Math.max(u.uLampOn.value, .62 * soft(u.uRain.value * 1.4)); q.uLampA.value = s.uLampIn.value * K; q.uLampB.value = K * 1.3; strips(q); s.uOutK.value = d.out / DAY; const w = r.getRenderTarget(); r.setRenderTarget(d.own.lit); r.render(d.own.pass, rt.light); r.setRenderTarget(w); }
   const base = () => core.look, look = () => { const l = core.look; return { ...l, exposure: l.exposure * EYES.now, ao: l.ao * .5, contrast: l.contrast + .04, warm: 0 }; };
 
   // ------------------------------------------------------------------ pictures for the mirrors
@@ -201,7 +201,7 @@ export function makeRoom(core, load, { towers, cut } = {}) {
   let viewFront = 0; const box = z => { const R = d.rooms[z], [x0, z0, x1, z1] = R.box; s.uRoomLo.value.set(x0, 0, z0); s.uRoomHi.value.set(x1, R.top, z1); s.uRoomAt.value.set(R.eye[0], 1.45, R.eye[1]); };
 
   // ------------------------------------------------------------------ a flat is entered
-  const lightKey = () => [u.uSunDir.value.x, u.uSunDir.value.y, u.uSunDir.value.z, u.uSunCol.value.x, u.uNight.value, u.uLampOn.value, u.uRain.value, u.uSnow.value, u.uFall.value], nap = () => new Promise(q => requestAnimationFrame(q));
+  const lightKey = () => [u.uSunDir.value.x, u.uSunDir.value.y, u.uSunDir.value.z, u.uSunCol.value.x, u.uNight.value, u.uLampOn.value, u.uRain.value, u.uSnow.value, u.uFall.value, core.tuned.no], nap = () => new Promise(q => requestAnimationFrame(q));
   function set(f, own) {
     flat = f; d = { ...own.d, own }; d.D = own.d.D; nav = own.nav; for (const [, o] of flats) for (const m of o.meshes) m.visible = o === own; s.uAt.value.set(...f.origin); s.uAx.value.set(Math.cos(f.yaw), Math.sin(f.yaw), 0, 0); s.uMap.value = own.lit.texture; s.uMapSize.value.set(own.lit.width, own.lit.height); s.uAir.value = own.air; s.uDark.value = own.d.dark; s.uBalcony.value = own.d.balcony; s.uFloorAt.value = own.floor; s.uFloorY.value = own.d.D.floor[8];
     const o = core.flats.middle(1 - f.t), y = core.plan.towers[1 - f.t].y, top = y[y.length - 1] + 3.5; s.uTwin3.value.copy(toLocal(V3(o[0], top / 2, o[1]))); s.uTwinH.value.set(f.t ? 12.6 : 16, top / 2, 12.6); stale = dirty = true; zone = viewAt = -1; }

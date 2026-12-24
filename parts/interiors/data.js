@@ -1,6 +1,6 @@
 // The rooms of one flat type: loads what build.py wrote and puts all its furniture into one mesh for the walk and one for the storey seen from above (cut open at 1.5 m).
 // Everything is in the frame of the flat (metres of plan.json); cut.js and room.js bring it into the world.
-import * as T from '../../vendor/three.module.js?v=16a3e4d7';
+import * as T from '../../vendor/three.module.js?v=b388887a';
 
 const CAP = [.042, .037, .032], WHOLE = /^(floor_lamp|plant|vase|table_lamp|office_chair|umbrella|planter|out_|lounger|fire)/, SPARSE = /^(decor|vase|plant|planter|pendant|wardrobe_open|coat_wall|umbrella|table_|floor_lamp|shower|towel|basin|toilet|office|bar_stool|nightstand|lounge|fire|out_|curtain|hall_bench|bench|desk|kids_shelf|coffee|side_table|dining_chair)/;
 // whose colour follows the choice of the finish: 1 sofa, 2 chairs and cushions, 3 curtains (finish.js)

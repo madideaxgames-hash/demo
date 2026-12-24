@@ -69,11 +69,11 @@
 <div id="tip" role="tooltip" hidden></div>
 <script>if (/SamsungBrowser/.test(navigator.userAgent)) document.documentElement.classList.add('dark');   // its dark theme repaints light pages and tells nobody</script>
 <script type="module">
-import './app/words.js?v=16a3e4d7';
-import { BASE, STATUS, columns, flatList, loadPlan, loadTable, short, side } from './app/flats.js?v=16a3e4d7';
-import { lang, locale, makeMenu, onLang, page, t as tx } from './engine/lang.js?v=16a3e4d7';
-import { date, land as nameOf, num, span as time } from './app/words_stats.js?v=16a3e4d7';
-import { FLOORS as BOARDS, LISTS, NAMES, PARTS, PATTERNS, known } from './parts/interiors/choices.js?v=16a3e4d7';
+import './app/words.js?v=b388887a';
+import { BASE, STATUS, columns, flatList, loadPlan, loadTable, short, side } from './app/flats.js?v=b388887a';
+import { lang, locale, makeMenu, onLang, page, t as tx } from './engine/lang.js?v=b388887a';
+import { date, land as nameOf, num, span as time } from './app/words_stats.js?v=b388887a';
+import { FLOORS as BOARDS, LISTS, NAMES, PARTS, PATTERNS, known } from './parts/interiors/choices.js?v=b388887a';
 const $ = id => document.getElementById(id), el = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 // a spot of a colour from the style: Samsung's browser repaints the backgrounds of a page at night, but not a canvas
 const ink = (name, c = '') => { const e = el('canvas', { width: 1, height: 1, className: c }), g = e.getContext('2d'); g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); g.fillRect(0, 0, 1, 1); return e; };

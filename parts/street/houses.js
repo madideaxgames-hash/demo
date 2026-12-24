@@ -1,7 +1,7 @@
 // The houses: one shader for walls, roofs and panes. What a face is made of comes with the vertex (build.py, KIND); 30 and more: a pane, whose frames, room, curtains and reflections are drawn here.
-import { HEAD, LIGHT, WINDOW, HAZE } from '../../engine/glsl.js?v=16a3e4d7';
-import { SURFACES } from '../../engine/solid.js?v=16a3e4d7';
-import { HOME } from './night.js?v=16a3e4d7';
+import { HEAD, LIGHT, WINDOW, HAZE } from '../../engine/glsl.js?v=b388887a';
+import { SURFACES } from '../../engine/solid.js?v=b388887a';
+import { HOME } from './night.js?v=b388887a';
 
 export const HOUSE_V = HEAD + `
 in vec3 position; in vec4 aN, aC; in vec2 uv; out vec3 vP; out vec2 vU; flat out vec3 vN; flat out vec4 vC; flat out vec2 vH; flat out int vK;
@@ -45,7 +45,7 @@ export const HOUSE_F = HEAD + LIGHT + WINDOW + SURFACES + PANES + HAZE + `
 #ifdef FAR
 flat in float vG;
 // the church is lit from its foot, the tower up to the bells, the spire hardly
-vec3 flood(vec3 c, vec3 N, vec3 P){ return vG<.5||uLampOn<.004?vec3(0):c*vec3(.76,.40,.18)*uLampOn*(N.y>.2?.10:1.)*(.10+.62*exp(-max(P.y,0.)*.09)+.22*smoothstep(8.,0.,abs(P.y-19.))+.12*step(24.,P.y)); }
+vec3 flood(vec3 c, vec3 N, vec3 P){ return vG<.5||uLampOn<.004?vec3(0):c*vec3(.76,.40,.18)*uOwn*uLampOn*(N.y>.2?.10:1.)*(.10+.62*exp(-max(P.y,0.)*.09)+.22*smoothstep(8.,0.,abs(P.y-19.))+.12*step(24.,P.y)); }
 #define AIR(c) haze(c,vP)
 #else
 #define AIR(c) c
@@ -71,6 +71,6 @@ void main(){ vec3 N=normalize(vN); float px=max(length(dFdx(vP)),length(dFdy(vP)
 export const CLEAR_F = HEAD + LIGHT + LINES + `
 in vec3 vP; in vec2 vU; flat in vec3 vN; flat in vec4 vC; flat in int vK; out vec4 o;
 void main(){ vec3 N=normalize(vN), V=normalize(cameraPosition-vP); if(dot(N,V)<0.) N=-N; float px=max(length(dFdx(vP)),length(dFdy(vP)));
-  if(vK==2){ if(uLampOn<.004) discard; float w=vC.r*16., y=vU.y, a=smoothstep(0.,1.3,w-abs(vU.x))*exp(-y*.62)*(1.-smoothstep(2.4,4.1,y)); o=vec4(vec3(1.,.70,.40)*a*uLampOn*.17,0.); return; }      // the light of a shop on the pavement
+  if(vK==2){ if(uLampOn<.004) discard; float w=vC.r*16., y=vU.y, a=smoothstep(0.,1.3,w-abs(vU.x))*exp(-y*.62)*(1.-smoothstep(2.4,4.1,y)); o=vec4(vec3(1.,.70,.40)*a*uLampOn*.17*(uWinGlow/1.9),0.); return; }      // the light of a shop on the pavement
   if(vK==1){ float a=every(vU.x,.11,.008,px); a=max(a,line(abs(vU.y-.08),.012,px)); if(a<.01) discard; vec3 c=lit(vP,Surf(vec3(.022),N,.5,.4,1.,0.,vec3(0))); o=vec4(c*a,a); return; }
   float F=.06+.80*pow(1.-max(dot(N,V),0.),5.), edge=every(vU.x,1.4,.006,px); vec3 c=across(reflect(-V,N),vP)*F+uSunCol*ggx(N,V,uSunDir,.08,.05)*sunShadow(vP,N)*.8; vec3 tint=lit(vP,Surf(vec3(.42,.52,.50),N,.9,0.,1.,.6,vec3(0)))*.07; o=vec4(c+tint+vec3(.2)*edge*uHorizon*.3,min(F+.10+edge*.4,1.)); }`;

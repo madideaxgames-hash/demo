@@ -17,7 +17,7 @@ const day = s => { const k = Math.min(Math.max(1 - s.fall - s.snow, 0), 1); retu
 export const clockOf = (sun, s) => { const [a, b] = day(s), t = turn(sun); return t >= 6 && t <= 18 ? a + (t - 6) / 12 * (b - a) : turn(b + turn(t - 18) / 12 * (24 - b + a)); };
 export const sunOf = (clock, s) => { const [a, b] = day(s), t = turn(clock); return t >= a && t <= b ? 6 + (t - a) / (b - a) * 12 : turn(18 + turn(t - b) / (24 - b + a) * 12); };
 
-// s: how much of autumn and of winter there is (season.js): the sun stays lower
+// s: how much of autumn and of winter there is (season.js): the sun stays lower. Returns the height of the sun; the knobs of tune.js come after it
 export function setTime(t, u, look, rain = 0, s = { fall: 0, snow: 0 }) {
   const h = (t - 6) / 12 * Math.PI, low = 1 - .36 * s.fall - .58 * s.snow, d = [Math.cos(h), Math.sin(h) * .86 * low, Math.sin(h) * .51 + .12], n = Math.hypot(...d), e = d[1] / n;
   const v = i => pick(K, e, i), night = sm(.0, -.16, e);
@@ -37,5 +37,5 @@ export function setTime(t, u, look, rain = 0, s = { fall: 0, snow: 0 }) {
   // by day, with the sun up: clear air as after a rain, deep shadows, colours no louder than on a photograph. At sunset, at night and in the rain it stays soft
   const calm = night * (1 - rain); u.uHaze.value *= 1 + .35 * calm; u.uFog.value *= 1 - .4 * calm;      // a clear night: the lights of the far villages are seen
   const clear = sm(.10, .40, e) * (1 - rain); u.uHaze.value *= 1 + 1.6 * clear; u.uFog.value *= 1 - .78 * clear; look.contrast += .23 * clear; look.saturation -= .12 * clear; look.exposure *= 1 + .07 * clear;
-  u.uClear.value.set(lerp(1, .74, clear), lerp(1, .99, clear), lerp(1, 1.55, clear), lerp(5, 8, clear));
+  u.uClear.value.set(lerp(1, .74, clear), lerp(1, .99, clear), lerp(1, 1.55, clear), lerp(5, 8, clear)); return e;
 }

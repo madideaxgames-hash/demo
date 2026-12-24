@@ -1,7 +1,7 @@
 // The rows of houses of the suburb: a box with a roof is two houses side by side, copied some two thousand times. The outline has a chimney on the wall between them and a dormer now and then; frames, sills, shutters, gutters, tiles and lamps are drawn here by formula.
 // What a pair looks like follows from its size and its random number. Every line fades into its mean colour when it gets thinner than a point of the screen, so nothing flickers.
-import { HEAD, LIGHT, WINDOW, HAZE } from '../../engine/glsl.js?v=16a3e4d7';
-import { LINES } from './houses.js?v=16a3e4d7';
+import { HEAD, LIGHT, WINDOW, HAZE } from '../../engine/glsl.js?v=b388887a';
+import { LINES } from './houses.js?v=b388887a';
 
 // aW, what a corner belongs to: 0 wall front and back, 1 wall at the ends, 2 roof, 3 and 4 sides of the chimney, 5 its top, 6 front of a dormer, 7 its cheeks, 8 its top. iA: x, z, turn, y; iS: width, depth, height, rise of the roof; iC: colour of the wall, roof (1 dark, 2 red) + random number
 const place = `
@@ -34,7 +34,7 @@ void main(){ vec3 N=vN, c=vC.rgb, e=vec3(0); float seed=fract(vC.a), red=step(2.
       if(!wide&&!door&&a3<.22){ float f=box(vec2(abs(p.x)-hw*1.5-.06,p.y),vec2(hw*.46,s.y),px); c=mix(c,(a1<.5?vec3(.13,.15,.16):vec3(.30,.31,.30))*(1.-.30*every(v,.16,.03,px)),f); }      // shutters
       float deep=line(wt-v,.10+.16*min(uSunDir.y/max(sun,.15),1.5),px)*hole, m=in_; c=mix(c,frame,hole); if(door){ c=mix(c,a1<.4?vec3(.16,.09,.05):a1<.7?vec3(.05,.075,.075):vec3(.075,.08,.09),in_); e+=c*WARM*uLampOn*.25*in_; m=0.; }
       if(m>.004){ float lamp; e+=glass(N,smoothstep(hw*.45,hw*.62,abs(p.x)),h,lamp)*m*(1.-.45*deep*(1.-lamp*uLampOn)); } c*=(1.-m)*(1.-.4*deep); }
-    if(door){ float roof=box(vec2(q,v-2.42),vec2(1.0,.07),px); c=mix(c*(1.-.35*box(vec2(q,v-1.9),vec2(1.0,.5),px)),vec3(.07),roof); e+=vC.rgb*WARM*uLampOn*.38*exp(-dot(vec2(q-.85,v-1.8),vec2(q-.85,v-1.8))*1.3); }
+    if(door){ float roof=box(vec2(q,v-2.42),vec2(1.0,.07),px); c=mix(c*(1.-.35*box(vec2(q,v-1.9),vec2(1.0,.5),px)),vec3(.07),roof); e+=vC.rgb*WARM*uLamp*uLampOn*.38*exp(-dot(vec2(q-.85,v-1.8),vec2(q-.85,v-1.8))*1.3); }
     if(!end_){ float d=H-y-.25; c*=1.-.45*clamp(1.-d/.75,0.,1.); c=mix(c,vec3(.10),box(vec2(0.,y-H+.22),vec2(1e3,.07),px)); c=mix(c,vec3(.12),line(abs(vU.x-L*.5),.05,px)*.8); } }      // the shadow of the eaves, the gutter, the pipe between the two houses
   else if(k==2){                                            // the roof: rows of tiles or seams of metal, ridge, edges, windows, solar panels
     N=normalize(cross(dFdx(vP),dFdy(vP))); if(N.y<0.) N=-N; float half_=vD.y*.5, slope=length(vec2(vD.x,half_))/half_, z=abs(vU.y), s=z*slope, side=vU.y>0.?1.:-1.; bool metal=red<.5&&a3>.80; c=red>.5?mix(vec3(.185,.080,.050),vec3(.150,.072,.050),a1):mix(vec3(.066,.069,.077),vec3(.115,.115,.120),a1);
