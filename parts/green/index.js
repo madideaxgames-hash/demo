@@ -1,11 +1,11 @@
 // The green part: plants, yard, promenade and roof garden. See README.md.
-import { treeGeo, KINDS } from './plants.js?v=9a9caadd';
-import { Grove, leafPicture } from './grove.js?v=9a9caadd';
-import { lowPlants } from './low.js?v=9a9caadd';
-import { makeYard } from './yard.js?v=9a9caadd';
-import { furnish } from './furnish.js?v=9a9caadd';
-import { lifted, moved } from './lift.js?v=9a9caadd';
-import { showcase, woods } from './show.js?v=9a9caadd';
+import { treeGeo, KINDS } from './plants.js?v=c5cd1f3d';
+import { Grove, leafPicture } from './grove.js?v=c5cd1f3d';
+import { lowPlants } from './low.js?v=c5cd1f3d';
+import { makeYard } from './yard.js?v=c5cd1f3d';
+import { furnish } from './furnish.js?v=c5cd1f3d';
+import { lifted, moved } from './lift.js?v=c5cd1f3d';
+import { showcase, woods } from './show.js?v=c5cd1f3d';
 
 // how far from the camera a kind of tree starts to thin out, how it gives in to the wind
 const TREE = { 0: { start: 24 }, 1: { start: 18 }, 2: { start: 22 }, 3: { start: 22, loose: .5 }, 4: { start: 14 }, 6: { start: 20, loose: .6 }, 7: { start: 30, loose: .6 }, 8: { start: 30, loose: .6 }, 10: { start: 26, loose: 1.3 } };

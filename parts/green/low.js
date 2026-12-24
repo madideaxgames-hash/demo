@@ -1,5 +1,5 @@
 // The low plants and the palm, made of the pieces of plants.js: bushes, clipped hedges and balls, lavender, grasses, ground cover, flowers, reeds, hanging plants, lawn.
-import { Pieces, KEEPS, kind, random, mix, sat, unit, cross, sub } from './plants.js?v=9a9caadd';
+import { Pieces, KEEPS, kind, random, mix, sat, unit, cross, sub } from './plants.js?v=c5cd1f3d';
 const { sin, cos, PI, max, min, hypot, sqrt, pow, exp, abs, floor } = Math, UP = [0, 1, 0], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const across = a => unit(cross(a, abs(a[1]) < .9 ? UP : [1, 0, 0]));
 

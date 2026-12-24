@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Statistics · Aphelion</title>
 <meta name="robots" content="noindex">
-<meta name="stats" content="">
+<meta name="stats" content="https://script.google.com/macros/s/AKfycby2CnCzjBDlhahYjg1pUHYQNGqsbpe-RFOZYtyshqmAUi_gGCZr6k5gNQ9VwpVgOM88KA/exec">
 <link rel="icon" href="data:,">
 <style>
   :root { color-scheme: light; --page: #f9f9f9; --card: #fff; --ink: #191919; --dim: #666; --line: #e7e7e7; --base: #c2c2c2; --none: #eeeff1; --go: #1b64be; --mark: #257de0; --p2: #f47230; --p3: #00b894;
@@ -69,11 +69,11 @@
 <div id="tip" role="tooltip" hidden></div>
 <script>if (/SamsungBrowser/.test(navigator.userAgent)) document.documentElement.classList.add('dark');   // its dark theme repaints light pages and tells nobody</script>
 <script type="module">
-import './app/words.js?v=9a9caadd';
-import { BASE, STATUS, columns, flatList, loadPlan, loadTable, short, side } from './app/flats.js?v=9a9caadd';
-import { lang, locale, makeMenu, onLang, page, t as tx } from './engine/lang.js?v=9a9caadd';
-import { date, land as nameOf, num, span as time } from './app/words_stats.js?v=9a9caadd';
-import { FLOORS as BOARDS, LISTS, NAMES, PARTS, PATTERNS, known } from './parts/interiors/choices.js?v=9a9caadd';
+import './app/words.js?v=c5cd1f3d';
+import { BASE, STATUS, columns, flatList, loadPlan, loadTable, short, side } from './app/flats.js?v=c5cd1f3d';
+import { lang, locale, makeMenu, onLang, page, t as tx } from './engine/lang.js?v=c5cd1f3d';
+import { date, land as nameOf, num, span as time } from './app/words_stats.js?v=c5cd1f3d';
+import { FLOORS as BOARDS, LISTS, NAMES, PARTS, PATTERNS, known } from './parts/interiors/choices.js?v=c5cd1f3d';
 const $ = id => document.getElementById(id), el = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 // a spot of a colour from the style: Samsung's browser repaints the backgrounds of a page at night, but not a canvas
 const ink = (name, c = '') => { const e = el('canvas', { width: 1, height: 1, className: c }), g = e.getContext('2d'); g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); g.fillRect(0, 0, 1, 1); return e; };
@@ -82,7 +82,7 @@ const PERIODS = [['day', 'today'], ['week', 'week'], ['month', 'month'], ['all',
 let data = { home: [], site: null }, table = {}, when = 'week', what = 'n', from = 'site', by = ['main', -1], open = false, on = '', allLands = false;
 
 const start = t => new Date(t).setHours(0, 0, 0, 0), dayOf = (t, k) => { const d = new Date(start(t)); d.setDate(d.getDate() + k); return +d; };
-const plan = await loadPlan(), flats = flatList(plan).map(p => ({ ...p, no: p.number, get side() { return side(p); } })), byId = new Map(flats.map(f => [f.id, f]));
+const plan = await loadPlan(), flats = flatList(plan).map(p => ({ ...p, no: p.number, get side() { return tx(side(p)); } })), byId = new Map(flats.map(f => [f.id, f]));
 
 // the rows -------------------------------------------------------------------------------------------------------------------
 const secret = { get key() { try { return localStorage.getItem('aphelion-arch-stats-key') ?? ''; } catch { return this.k ?? ''; } }, set key(k) { this.k = k; try { localStorage.setItem('aphelion-arch-stats-key', k); } catch { /* only for this time */ } } };
@@ -130,7 +130,7 @@ const state = f => { const s = table[f.id]?.[0]; return STATUS.includes(s) ? tx(
 const show = f => what === 'n' ? tx('nViews', { n: f.n }) : time(f.s), facts = f => [[nameFlat(f), nameTower(f.t)], [tx('views'), f.n], [tx('timeAll'), time(f.s)], [tx('averageLook'), time(f.n ? f.s / f.n : 0)], [tx('visits'), f.who.size], [tx('status'), state(f)]];
 function board(C) {
   const max = Math.max(...C.list.map(f => f[what]), 0), step = f => f[what] ? Math.min(Math.ceil(f[what] / max * 7), 7) : 0; $('boardSay').textContent = tx(what === 'n' ? 'howOften' : 'howLong'); $('most').textContent = what === 'n' ? tx('nViews', { n: max }) : time(max); $('ramp').replaceChildren(...[1, 2, 3, 4, 5, 6, 7].map(i => ink(`--q${i}`)));
-  $('board').replaceChildren(...plan.towers.map((T, t) => { const c = columns(flats, plan, t), g = el('div', { className: 'tower' }, el('h3', { textContent: nameTower(t) }), el('span'), ...c.of.map(f => el('span', { textContent: short(f), title: side(f) }))); g.style.setProperty('--n', c.of.length);
+  $('board').replaceChildren(...plan.towers.map((T, t) => { const c = columns(flats, plan, t), g = el('div', { className: 'tower' }, el('h3', { textContent: nameTower(t) }), el('span'), ...c.of.map(f => el('span', { textContent: short(f), title: f.side }))); g.style.setProperty('--n', c.of.length);
     for (let i = T.storeys.length - 1; i > 0; i--) { const L = flats.filter(f => f.t === t && f.n === i), at = T.storeys.length - i + 2; if (!L.length) continue; const s = el('span', { textContent: i + 1 }); s.style.gridArea = `${at}/1`; g.append(s, ...L.map(p => { const f = C.f.get(p.id), k = step(f), [a, z] = c.span(p), b = el('button', { className: 'cell' + (f.id === on ? ' on' : ''), ariaLabel: `${nameFlat(f)}, ${nameTower(t)}: ${show(f)}` }); b.style.gridArea = `${at}/${a + 2}/auto/${z + 3}`; if (k) b.append(ink(`--q${k}`)); hover(b, () => facts(f)); b.onclick = () => { on = on === f.id ? '' : f.id; if (on && !C.list.slice().sort(order).slice(0, 10).some(x => x.id === on)) open = true; draw(); document.querySelector('tr.on')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; return b; })); } return g; }));
 }
 function share(C) {

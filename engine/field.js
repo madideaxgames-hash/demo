@@ -1,5 +1,5 @@
 // Many copies of one model, each drawn with the level of detail its distance asks for. Row of a copy: 12 numbers, iA iS iC of solid.js.
-import * as T from '../vendor/three.module.js?v=9a9caadd';
+import * as T from '../vendor/three.module.js?v=c5cd1f3d';
 export const ROW = 12, ROWS = [['iA', 4, 0], ['iS', 4, 4], ['iC', 4, 8]];
 export const row = (x, y, z, yaw = 0, s = 1, seed = .5, c = [1, 1, 1], a = 0) => [x, y, z, yaw, ...(Array.isArray(s) ? s : [s, s, s]), seed, ...c, a];
 

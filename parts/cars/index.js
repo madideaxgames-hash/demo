@@ -1,8 +1,8 @@
 // Cars: eight own models at four levels of detail, traffic on the lanes of the street, parked cars. README.md says what comes back and how to change it.
-import { T } from '../../engine/core.js?v=9a9caadd';
-import { CAR_V, CAR_F, CAR_DEPTH, PANE_F, SHADE_V, SHADE_F, SHINE_V, SHINE_F, STRIDE, ROWS } from './shader.js?v=9a9caadd';
-import { Traffic } from './traffic.js?v=9a9caadd';
-import { track } from './track.js?v=9a9caadd';
+import { T } from '../../engine/core.js?v=c5cd1f3d';
+import { CAR_V, CAR_F, CAR_DEPTH, PANE_F, SHADE_V, SHADE_F, SHINE_V, SHINE_F, STRIDE, ROWS } from './shader.js?v=c5cd1f3d';
+import { Traffic } from './traffic.js?v=c5cd1f3d';
+import { track } from './track.js?v=c5cd1f3d';
 
 // lacquers, linear light: white, graphite, black, silver, deep blue, dark green, bronze, red, sand, grey blue; the number: how often
 const PAINT = [[[.78, .78, .76], 5], [[.060, .064, .070], 5], [[.008, .008, .010], 4], [[.245, .250, .258], 4], [[.003, .010, .036], 3], [[.004, .018, .011], 2], [[.095, .060, .034], 2], [[.165, .003, .005], 1], [[.40, .35, .27], 1], [[.070, .105, .135], 2]];

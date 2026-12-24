@@ -1,5 +1,5 @@
 // The frame: sun shadow map -> reflection in the pond -> scene (HDR, 4x MSAA) -> ambient occlusion -> bloom -> picture.
-import * as T from '../vendor/three.module.js?v=9a9caadd';
+import * as T from '../vendor/three.module.js?v=c5cd1f3d';
 
 const FS = `precision highp float; precision highp int; precision highp sampler2D; in vec2 vUv; out vec4 o; uniform vec2 uPx;`;
 const VS = `in vec3 position; out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
