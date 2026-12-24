@@ -1,13 +1,24 @@
 // Tablets and phones: the same city and the same light, drawn cheaper. ?q=lite and ?q=full choose by hand.
-import * as T from '../vendor/three.module.js?v=5942df53';
-import { NOISE } from './glsl.js?v=5942df53';
+import * as T from '../vendor/three.module.js?v=aa56b5fa';
+import { NOISE } from './glsl.js?v=aa56b5fa';
 
 export function isLite(r) {
   const q = new URLSearchParams(location.search).get('q'); if (q) return q === 'lite';
   const g = r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER));
   if (navigator.maxTouchPoints > 0 && /adreno|mali|powervr|apple|xclipse|immortalis|maleoon|videocore/i.test(n)) return true;
+  // Some browsers hide the name of the card (Brave says only "Brave", Firefox with its strict protection "Mozilla"): a tablet or a phone is known by the name of its system (not by its pointer: a tablet with a pen says it has a fine one), a computer by how quickly its card draws
+  if (!NAMED.test(n)) return /android|iphone|ipad|mobile/i.test(navigator.userAgent) || slow(g) > 2.4;
   // the graphics built into a processor (and a computer without any): the full city would have to be drawn with half the points there. Not the cards of their own, Intel Arc A and B with a number and Radeon RX or Pro
   return /intel/i.test(n) && !/arc\W.*\b[ab]\d{3}/i.test(n) || /radeon/i.test(n) && !/radeon.*\b(rx|pro|vii|r[579]|hd)\b/i.test(n) || /swiftshader|llvmpipe|basic render/i.test(n);
+}
+
+const NAMED = /nvidia|geforce|quadro|rtx|gtx|nouveau|amd|ati\b|radeon|intel|adreno|mali|powervr|apple|xclipse|immortalis|maleoon|videocore|swiftshader|llvmpipe|basic render/i;
+// milliseconds for a fixed piece of work, the best of a few tries (a sleeping card needs a moment to wake up). The graphics built into an Intel Core Ultra: 3.2 awake, 10 asleep; an RTX 5080 of a laptop: 0.4, so a GTX 1650 should need about 2
+export function slow(g) {
+  const sh = (k, s) => { const x = g.createShader(k); g.shaderSource(x, '#version 300 es\nprecision highp float; ' + s); g.compileShader(x); return x; }, p = g.createProgram(), a = sh(g.VERTEX_SHADER, 'void main(){ gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.); }'), b = sh(g.FRAGMENT_SHADER, 'out vec4 o; void main(){ vec4 q=gl_FragCoord.xyxy*vec4(.013,.017,.019,.023); for(int i=0;i<160;i++) q=fract(q.yzwx*1.37+q*q.wxyz+.31); o=q; }');
+  g.attachShader(p, a); g.attachShader(p, b); g.linkProgram(p); const t = g.createTexture(), f = g.createFramebuffer(), px = new Uint8Array(4), N = 1024, was = g.getParameter(g.VIEWPORT); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA8, N, N); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); g.viewport(0, 0, N, N); g.useProgram(p);
+  let best = 1e3; for (let i = 0, all = performance.now(); i < 8 && performance.now() - all < 150; i++) { const q = performance.now(); g.drawArrays(g.TRIANGLES, 0, 3); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); if (i) best = Math.min(best, performance.now() - q); }
+  g.useProgram(null); g.bindFramebuffer(g.FRAMEBUFFER, null); g.bindTexture(g.TEXTURE_2D, null); g.viewport(...was); g.deleteFramebuffer(f); g.deleteTexture(t); g.deleteProgram(p); g.deleteShader(a); g.deleteShader(b); return best;
 }
 
 // While the city is being built the loading screen must stay alive: after each 25 ms of work the card is let finish and the browser draws

@@ -1,10 +1,10 @@
 // What the rooms look like: floors, walls, tiles, slats, stone, and how the baked light gets on them and on the furniture. Used by cut.js (the storey from above) and room.js (the walk).
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=5942df53';
-import { SURFACE as THEIRS } from '../furniture/look.js?v=5942df53';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=aa56b5fa';
+import { SURFACE as THEIRS } from '../furniture/look.js?v=aa56b5fa';
 // where a surface looks straight into the eye, 1 - nv may be a hair under zero, and its power is then no number: a black dot
 const SURFACE = THEIRS.replace(/pow\(1\.-nv,/g, 'pow(max(1.-nv,0.),');
-import { FINISH_GLSL } from './finish.js?v=5942df53';
-import { AIRS, PARTS } from './data.js?v=5942df53';
+import { FINISH_GLSL } from './finish.js?v=aa56b5fa';
+import { AIRS, PARTS } from './data.js?v=aa56b5fa';
 
 export const EVE = 'vec3(1.,.745,.49)';        // the colour of the lamps
 export const STEADY = 'vec3(1.,.86,.70)';     // in rooms without a window: they burn all day, the eye takes them for white

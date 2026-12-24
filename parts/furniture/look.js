@@ -1,7 +1,7 @@
 // How the furniture looks from near: weave, loops, leather, grain of the wood, stone, pictures, screens, leaves, seams.
 // A vertex says what it is: aN.w kind (tools/pack.py), aS = slot, detail (pack.detail), number of the part, seam; aG place on the surface in 0.1 mm (u along the grain) or 0..1 over a picture, a leaf, the back of a book.
 // The rooms may use SURFACE with a light of their own: Surf furn(ivec4 K, vec3 c, float ao, vec3 P, vec3 N, vec2 g, float seam, float seed, float px); gA: how much of it covers the picture (glass)
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=5942df53';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=aa56b5fa';
 
 // iC.rgb: factor of the main colour (slot 1), iC.a: packed factor of the second one (slot 2), 0 = as it is; furniture.paint() makes the four numbers
 export const VERTEX = HEAD + `
@@ -26,20 +26,21 @@ export const SURFACE = `
 #define MIRRORED(d) skyCol(d)
 #endif
 float gA=1.;
-// a height on the surface, metres -> the normal
-vec3 bumped(vec3 P, vec3 N, float h){ vec3 a=dFdx(P), b=dFdy(P), r=cross(b,N), s=cross(N,a); float d=dot(a,r); return normalize(abs(d)*N-sign(d)*(dFdx(h)*r+dFdy(h)*s)); }
+// a height on the surface, metres -> the normal. dFdx() must never stand inside an if() that differs from point to point: there it is undefined, Windows forgives it, Vulkan (Android, Linux) gives 0 and the normal is no number. So bumped() and along() are asked for every point and used where needed
+vec3 bumped(vec3 P, vec3 N, float h){ vec3 a=dFdx(P), b=dFdy(P), r=cross(b,N), s=cross(N,a); float d=dot(a,r); vec3 v=abs(d)*N-sign(d)*(dFdx(h)*r+dFdy(h)*s); d=dot(v,v); return d>1e-30?v*inversesqrt(d):N; }
 float hash1(float x){ return fract(sin(x*127.1+3.7)*43758.5453); }
 // loops, stitches, cords: their height in metres. rough cloth is lit from this, smooth cloth only from its colour
 float relief(int d, vec2 g){
   if(d==1){ vec2 w=g+vec2(vn(g*170.),vn(g*170.+9.))*.0045; vec3 q=cell(w*118.), s=cell(w*150.+3.); return max(smoothstep(.20,.02,abs(q.x-.27))*(.55+.45*q.z),smoothstep(.20,.02,abs(s.x-.27))*(.40+.45*s.z))*.0021+vn(g*60.)*.0009;      // loops of yarn: rings that lie over each other
   }
-  if(d==4){ float f=abs(fract(g.y/.013)-.5)*2., k=fract(g.x/.0105-f*.75); return pow(sin(k*3.1416),.7)*smoothstep(1.,.72,f)*smoothstep(-.02,.22,f)*.0030; }
+  if(d==4){ float f=abs(fract(g.y/.013)-.5)*2., k=fract(g.x/.0105-f*.75); return pow(max(sin(k*3.1416),0.),.7)*smoothstep(1.,.72,f)*smoothstep(-.02,.22,f)*.0030; }
   if(d==5) return abs(sin((g.x/.013+g.y/.017)*3.1416))*.0016;
   if(d==6) return vn(g*620.)*.0008+vn(g*300.+3.)*.0010;
   if(d==7){ vec3 q=cell(g*vec2(150.,118.)); return (1.-smoothstep(.1,.8,q.x))*.0032; }
   if(d==9){ vec2 q=g/.0075; return (1.-max(abs(fract(q.x+floor(q.y)*.5)-.5)*1.6,abs(fract(q.y)-.5)*2.))*.0012; }
   return 0.; }
-vec3 raised(vec3 P, vec3 N, int d, vec2 g, float h, float k){ vec3 a=cross(dFdy(P),N), b=cross(N,dFdx(P)); vec2 u=dFdx(g), v=dFdy(g); vec3 T=a*u.x+b*v.x, B=a*u.y+b*v.y; T/=max(length(T),1e-9); B/=max(length(B),1e-9); const float e=.0009; return normalize(N-k*(T*(relief(d,g+vec2(e,0.))-h)+B*(relief(d,g+vec2(0.,e))-h))/e); }
+void along(vec3 P, vec3 N, vec2 g, out vec3 T, out vec3 B){ vec3 a=cross(dFdy(P),N), b=cross(N,dFdx(P)); vec2 u=dFdx(g), v=dFdy(g); T=a*u.x+b*v.x; B=a*u.y+b*v.y; T/=max(length(T),1e-9); B/=max(length(B),1e-9); }
+vec3 raised(vec3 N, vec3 T, vec3 B, int d, vec2 g, float h, float k){ const float e=.0009; return normalize(N-k*(T*(relief(d,g+vec2(e,0.))-h)+B*(relief(d,g+vec2(0.,e))-h))/e); }
 vec3 weave(int d, vec2 g, vec3 c, float px, float nv, float z, inout float h, inout float r, inout float sp){      // z: relief / its greatest height
   float fine=1.-smoothstep(.0006,.0026,px), mid=1.-smoothstep(.0016,.0060,px), far=1.-smoothstep(.008,.05,px), even=1.-smoothstep(d==9?.0008:.0010,d==9?.0024:.0030,px); r=.93;      // even: patterns that repeat are gone before they shimmer
   sp=.12;
@@ -81,9 +82,9 @@ Surf furn(ivec4 K, vec3 c, float ao, vec3 P, vec3 N, vec2 g, float seam, float s
   if(k==7){ if(d==10){ d=0; tr=.55; }      // thin cloth lets the light through
     const float TOP[10]=float[10](1.,.0026,1.,1.,.0028,.0016,.0016,.0032,1.,.0012); float z=px<.007?relief(d,g):0.;
 #ifndef LITE
-    if(z>0.&&px<.0035) N=raised(P,N,d,g,z,.85-.85*smoothstep(.0008,.0030,px));
+    vec3 T_,B_; along(P,N,g,T_,B_); if(z>0.&&px<.0035) N=raised(N,T_,B_,d,g,z,.85-.85*smoothstep(.0008,.0030,px));
 #endif
-    c=weave(d,g,c,px,nv,z/TOP[d],h,r,sp); if(seam>.4){ float w=length(vec2(dFdx(seam),dFdy(seam))), t=(1.-seam)/max(w,1e-5)*px, on=(1.-smoothstep(.003,.010,px))*step(1e-6,w), q=1.-smoothstep(.0016,.0045+px,t); c*=1.-.38*q*on; h-=.0022*(1.-smoothstep(0.,.006,t))*on; } }
+    c=weave(d,g,c,px,nv,z/TOP[d],h,r,sp); float w=length(vec2(dFdx(seam),dFdy(seam))); if(seam>.4){ float t=(1.-seam)/max(w,1e-5)*px, on=(1.-smoothstep(.003,.010,px))*step(1e-6,w), q=1.-smoothstep(.0016,.0045+px,t); c*=1.-.38*q*on; h-=.0022*(1.-smoothstep(0.,.006,t))*on; } }
   else if(k==2) c=timber(d,g,c,id,px,h,r,sp);
   else if(k==15) c=stone(d,g,c,id,px,h,r,sp);
   else if(k==3){ r=.36; sp=.9; float b=fbm3(vec2(g.x*6.,g.y*380.)); vec3 R=reflect(-V,normalize(N+(b-.45)*.05)); e=c*mix(MIRRORED(R),mix(uHorizon,uZenith,.5)*(.55+.45*R.y),.35)*.85*ao; c*=.24*(.92+.16*b); }
@@ -107,7 +108,7 @@ Surf furn(ivec4 K, vec3 c, float ao, vec3 P, vec3 N, vec2 g, float seam, float s
   else if(k==13){ r=.8; sp=.2; }
   GLOSS(r,sp)
 #ifndef LITE
-  if(h!=0.) N=bumped(P,N,h);
+  vec3 n_=bumped(P,N,h); if(h!=0.) N=n_;
 #endif
   return Surf(c,N,r,sp,ao,tr,e); }
 `;

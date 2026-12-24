@@ -1,23 +1,23 @@
 // The heart of every page: the drawing card, the uniforms all materials share, the scenes, sky, sun, lamps, seasons, rain, shadows and the frame.
 // It knows nothing about a project. The parts of a scene (parts/<name>/index.js) are built with it: build(core, options).
-import * as T from '../vendor/three.module.js?v=5942df53';
-import { OrbitControls } from '../vendor/OrbitControls.js?v=5942df53';
-import { makeMaterials } from './materials.js?v=5942df53';
-import { Pipeline } from './pipeline.js?v=5942df53';
-import { clockOf, setTime, sunOf } from './light.js?v=5942df53';
-import { unpack } from './knobs.js?v=5942df53';
-import { makeTune } from './tune.js?v=5942df53';
-import { makePaint, makePicker } from './paint.js?v=5942df53';
-import { known, put } from './pictures.js?v=5942df53';
-import { bakeSky } from './skylight.js?v=5942df53';
-import { isLite, bakeNoise, breath } from './lite.js?v=5942df53';
-import { Season, NAMES, makeAir } from './season.js?v=5942df53';
-import { Around } from './around.js?v=5942df53';
-import { bytes, early, json, loadPack, picture } from './pack.js?v=5942df53';
-import { makeFlats } from './flats.js?v=5942df53';
-import { honest } from './honest.js?v=5942df53';
-import { Field, ROW, ROWS, row } from './field.js?v=5942df53';
-import { SOLID_V, SOLID_F, DEPTH, KIND } from './solid.js?v=5942df53';
+import * as T from '../vendor/three.module.js?v=aa56b5fa';
+import { OrbitControls } from '../vendor/OrbitControls.js?v=aa56b5fa';
+import { makeMaterials } from './materials.js?v=aa56b5fa';
+import { Pipeline } from './pipeline.js?v=aa56b5fa';
+import { clockOf, setTime, sunOf } from './light.js?v=aa56b5fa';
+import { unpack } from './knobs.js?v=aa56b5fa';
+import { makeTune } from './tune.js?v=aa56b5fa';
+import { makePaint, makePicker } from './paint.js?v=aa56b5fa';
+import { known, put } from './pictures.js?v=aa56b5fa';
+import { bakeSky } from './skylight.js?v=aa56b5fa';
+import { isLite, bakeNoise, breath } from './lite.js?v=aa56b5fa';
+import { Season, NAMES, makeAir } from './season.js?v=aa56b5fa';
+import { Around } from './around.js?v=aa56b5fa';
+import { bytes, early, json, loadPack, picture } from './pack.js?v=aa56b5fa';
+import { makeFlats } from './flats.js?v=aa56b5fa';
+import { honest } from './honest.js?v=aa56b5fa';
+import { Field, ROW, ROWS, row } from './field.js?v=aa56b5fa';
+import { SOLID_V, SOLID_F, DEPTH, KIND } from './solid.js?v=aa56b5fa';
 export { T, Field, ROW, ROWS, row, KIND };
 
 // a box as geometry for solid.js: size, middle, kind, linear colour
@@ -33,6 +33,10 @@ const TILE = { size: [391.95, 300.36], east: [.9973343, .0729676], south: [-.072
 export async function makeCore({ canvas, project = 'aphelion', tile = TILE, ring = 0, first = null, told = () => {} }) {
   const Q = new URLSearchParams(location.search), base = new URL(`../projects/${project}/`, import.meta.url), at = file => new URL(file, base).href, planned = json(at('plan.json')), mine = () => json(at('look.json')), looks = Q.has('look') ? unpack(Q.get('look')) : mine().then(q => unpack(q.look)).catch(e => { console.warn('the usual light:', e.message); return {}; }); planned.catch(() => {}); known(async () => Object.fromEntries(Object.entries((await mine()).pics ?? {}).map(([n, f]) => [n, at(f)])));
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); renderer.autoClear = false; renderer.info.autoReset = false; renderer.setClearColor(0, 0); renderer.sortObjects = true;
+  // The browser took the card away and gave it back (the driver fell, a phone needed the memory): everything the page had drawn on it is gone, the trees far away, the light of the rooms. It begins anew at the same hour and season,
+  // the flat stands in the address. Not more than twice in a minute: a card that keeps falling must not turn the page into a wheel
+  let state = null; { const S = 'card-back', got = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, now = got(S + '-now'); try { sessionStorage.removeItem(S + '-now'); } catch { /* nothing was kept */ } for (const [k, x] of Object.entries(now ?? {})) Q.set(k, x);
+    canvas.addEventListener('webglcontextrestored', () => { renderer.setClearColor(0, 0); const times = (got(S) ?? []).filter(x => Date.now() - x < 6e4); if (times.length > 1) return; try { sessionStorage.setItem(S, JSON.stringify([...times, Date.now()])); if (state) sessionStorage.setItem(S + '-now', JSON.stringify(state())); } catch { return; } location.reload(); }); }
   const dim = honest(renderer.getContext()); if (dim < 1) { document.documentElement.classList.add('dim'); document.documentElement.style.setProperty('--undim', (1 / dim).toFixed(3)); }       // a dark theme that darkens pictures
   const lite = isLite(renderer), [W, H] = tile.size, E = tile.east, S = tile.south, nw = [-(E[0] * W + S[0] * H) / 2, -(E[1] * W + S[1] * H) / 2]; document.documentElement.classList.toggle('lite', lite);
   const soon = (list, told) => early(list.map(at), told), begun = first ? Promise.resolve(first(lite)).then(l => soon(l, told)) : Promise.resolve(); begun.catch(() => {}); const plan = await planned, usual = await looks;
@@ -131,5 +135,5 @@ export async function makeCore({ canvas, project = 'aphelion', tile = TILE, ring
       const wet = u.uWet.value > .004, on = wet || core.wantsMirror(cam); u.uReflOn.value = on ? 1 : 0; if (!on) mirrored = null; else if (!lite || mirrored !== wet || !(tick & 1)) { mirrored = wet; pipe.drawReflection(refl, cam, wet ? 0 : core.waterY); } pipe.render(main, cam, look);
     } };
   if (paint.live) { core.things = makePicker(core, paint); core.things.picture = put; steps.push(dt => core.things.step(dt)); }        // only with ?tune: which thing is seen at a point
-  addEventListener('resize', size); size(); applyTime(time); { const i = NAMES.indexOf(Q.get('season')); if (i > 0) core.setSeason(i, true); } return core;
+  addEventListener('resize', size); size(); applyTime(time); { const i = NAMES.indexOf(Q.get('season')); if (i > 0) core.setSeason(i, true); } state = () => ({ t: core.time.toFixed(2), season: NAMES[season.to] ?? '', ...rainOn && { rain: '' } }); return core;
 }

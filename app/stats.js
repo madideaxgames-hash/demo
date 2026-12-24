@@ -2,7 +2,7 @@
 // a visit is a random word that lives until the page is closed. The address of the receiver stands in <meta name="stats">; without it nothing is sent.
 // The page opened once with ?me is not counted on this device any more (for ourselves), ?me=0 takes that back.
 // The page inside the panel of the light (?tune, tune.html) does not count. With ?test a visit is written down but not shown (stats.html?test shows it): to try the receiver.
-import { countryOf } from '../engine/country.js?v=5942df53';
+import { countryOf } from '../engine/country.js?v=aa56b5fa';
 
 const TICK = 250, SHORT = 1000, IDLE = 60000, SEND = 30000, KEPT = 3000, MODES = ['inside', 'tower', 'view'];
 

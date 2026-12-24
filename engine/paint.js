@@ -8,10 +8,10 @@
 //   SIZE          multiplies the place on the surface and the size of a pixel, so that the pattern gets larger or smaller
 // With settings (look.json or the address) the materials that carry one of these things get it as numbers in their text. With ?tune, the page inside the panel, all of them read a small picture that can change at any time,
 // and they can say which thing a point belongs to (pick) and let one thing light up (hot).
-import * as T from '../vendor/three.module.js?v=5942df53';
-import { NO_THINGS } from './glsl.js?v=5942df53';
-import { THINGS, WIDE, cleanThings } from './things.js?v=5942df53';
-import { facts, makeLayers } from './pictures.js?v=5942df53';
+import * as T from '../vendor/three.module.js?v=aa56b5fa';
+import { NO_THINGS } from './glsl.js?v=aa56b5fa';
+import { THINGS, WIDE, cleanThings } from './things.js?v=aa56b5fa';
+import { facts, makeLayers } from './pictures.js?v=aa56b5fa';
 
 const NAMES = Object.keys(THINGS), linear = x => [x >> 16 & 255, x >> 8 & 255, x & 255].map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }), lum = c => .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
 // light that comes through leaves makes their colour stronger: they get a paler one, so that it looks as it was chosen

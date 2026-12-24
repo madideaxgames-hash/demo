@@ -1,10 +1,10 @@
 // The walk inside a flat. The city is not drawn then: it is photographed from the place of the visitor into a cube, and again when the light or the weather changes. Drawn through core.stage.
 // The light is baked in parts (light.py); they are mixed by the hour, the weather and the season with the colours the photograph has on each side. The sun itself, the mirrors and the polished floor are real.
-import * as T from '../../vendor/three.module.js?v=5942df53';
-import { AIR, DEVELOP, FINISH_GLSL, HEAD, LIGHT, SKIN, SURFACE } from './look.js?v=5942df53';
-import { FINISH } from './finish.js?v=5942df53';
-import { PARTS } from './data.js?v=5942df53';
-import { navigator, WIDTH } from './navigate.js?v=5942df53';
+import * as T from '../../vendor/three.module.js?v=aa56b5fa';
+import { AIR, DEVELOP, FINISH_GLSL, HEAD, LIGHT, SKIN, SURFACE } from './look.js?v=aa56b5fa';
+import { FINISH } from './finish.js?v=aa56b5fa';
+import { PARTS } from './data.js?v=aa56b5fa';
+import { navigator, WIDTH } from './navigate.js?v=aa56b5fa';
 
 const EYE = 1.58, HC = 3, DAY = 12.5, LAMP = 2.9, v = x => ({ value: x }), V3 = (...a) => new T.Vector3(...a), sat = x => Math.min(Math.max(x, 0), 1), soft = k => { k = sat(k); return k * k * (3 - 2 * k); };
 // everything is computed in the frame of the flat: uEyeL, uSunL are the eye and the sun there
@@ -50,6 +50,8 @@ vec3 inside(vec3 P, Surf s, vec3 e, vec3 back, vec3 mirrored, float cover){
   vec3 V=normalize(uEyeL-P), N=s.N; float nl=dot(N,uSunL), k=max(mix(nl,(nl+.4)/1.4,s.trans),0.), nv=clamp(dot(N,V),0.,1.); if(s.trans>0.) k=max(k,s.trans*.55*max(-nl,0.)); float sh=k>0.?sunIn(P,s.trans>0.&&nl<0.?-N:N,s.trans>0.?.003:.0014):0.; vec3 c=s.alb*(e*s.ao+back*s.trans*.7+uSunCol*k*sh)+s.emi;
   if(s.spec<.04) return c; float f=(.04+.96*pow(1.-nv,5.))*smoothstep(0.,.06,nv); vec3 r=reflect(-V,N); if(cover<1.) mirrored=mix(seen(P,r,s.rough),mirrored,cover);
   return c+mirrored*f*s.spec*(1.-s.rough*.8)*mix(1.,s.ao,.6)+uSunCol*ggx(N,V,uSunL,max(s.rough,.14),.04)*s.spec*sh; }
+// a number that is none must not get into the picture of the room: the room mirrors its own picture, and one such point would eat all of it. The bits are asked, because compilers drop tests for NaN
+vec3 good(vec3 c){ return any(greaterThanEqual(floatBitsToUint(c)&0x7fffffffu,uvec3(0x7f800000u)))?vec3(0.):c; }
 vec3 frost(vec3 c, vec3 P, vec3 N, float dens){ if(uSnow<.01) return c; float n=fbm3(P.xz*1.3+3.)*.95+.10*vn(P.xz*9.); return mix(c,SNOW,smoothstep(n-.13,n+.13,uSnow*dens*smoothstep(.35,.8,N.y))); }
 `;
 const EYES = `
@@ -62,11 +64,11 @@ const PRE = HEAD + LIGHT + FRAME + SEE + `float gLamp=0.;\n` + EYES + SURFACE.re
 const ROOM_F = PRE + SKIN + IN + `centroid in vec2 vL, vS;
 void main(){ vec3 N=normalize(vN); float px=max(length(dFdx(vP)),length(dFdy(vP))); int m=vR.x; bool out_=vR.y==uBalcony; Skin k=skin(m,vS,vR.y,px); vec3 e=texture(uMap,vL/uMapSize).rgb*(out_?uOutK:1.); gP=vP; float cover=0.; vec3 seenT=vec3(0.), n=N;
 #ifndef LITE
-  if(k.h!=0.) n=bumped(vP,N,k.h);
+  vec3 n_=bumped(vP,N,k.h); if(k.h!=0.) n=n_;
 #endif
   if(out_&&m==14){ k.c=frost(k.c,vP,N,1.1*smoothstep(.2,1.4,max(abs(vP.x)-11.,vP.z-11.))); k.c*=1.-.35*uWet; k.rough=mix(k.rough,.22,uWet); k.spec=mix(k.spec,.9,uWet); }
   if((m==2||m==3)&&uFloorOn>.5){ vec4 q=uFloorM*vec4(uAt+turn(vP),1.); vec2 u=q.xy/q.w+(n.xz-N.xz)*.10; float l=k.rough*6.; seenT=textureLod(uFloorT,clamp(u,.002,.998),l).rgb; cover=1.; }
-  o=vec4(inside(vP,Surf(k.c,n,k.rough,k.spec,1.,0.,vec3(0.)),e,vec3(0.),seenT,cover),1.); }`;
+  o=vec4(good(inside(vP,Surf(k.c,n,k.rough,k.spec,1.,0.,vec3(0.)),e,vec3(0.),seenT,cover)),1.); }`;
 const THING_F = PRE + IN + `centroid in vec4 vC; centroid in vec3 vG; flat in ivec4 vK; flat in vec2 vB;
 #ifdef LITE
 centroid in vec3 vE, vF;
@@ -85,7 +87,7 @@ void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; int r=vR.y, w=vR.x&
     e=air(r,vP+N*.06,s.N).rgb; if(w==3||s.trans>0.) b=air(r,vP,-N).rgb;
 #endif
   }
-  if(w==3) s.trans=.55; if(out_) s.alb=frost(s.alb,vP,N,vK.x==8?.7:1.25); o=vec4(inside(vP,s,e*K,b,vec3(0.),0.),gA); }`;
+  if(w==3) s.trans=.55; if(out_) s.alb=frost(s.alb,vP,N,vK.x==8?.7:1.25); o=vec4(good(inside(vP,s,e*K,b,vec3(0.),0.)),gA); }`;
 const SKY_V = `in vec3 position; uniform mat4 uUnproject; out vec3 vD; void main(){ vec4 a=uUnproject*vec4(position.xy,1.,1.); vD=a.xyz/a.w; gl_Position=vec4(position.xy,.99999,1.); }`;
 const SKY_F = `precision highp float; uniform samplerCube uSphA, uSphB; uniform float uMix; in vec3 vD; out vec4 o; void main(){ vec3 d=normalize(vD); o=vec4(mix(textureLod(uSphA,d,0.).rgb,textureLod(uSphB,d,0.).rgb,uMix),1.); }`;
 // the panes: a thin picture of the room, drops in the rain, frost at the edges in winter

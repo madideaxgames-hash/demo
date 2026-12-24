@@ -1,7 +1,7 @@
 // What may become a surface of the city. check(file) looks at a picture before it is let in: the format, the weight, the size in pixels, the proportions, clear places, the colours, the edges.
 // Either { no: why, ... }, and nothing has changed, or { name, blob, w, h, did }: a light picture ready for the city. did: what has been mended on the way ('edges': they did not meet, 'light': one side was brighter, 'dark', 'bright').
 // The words for all of this: words_tune.js, 'no.' and 'did.' The numbers stand here and nowhere else.
-import { HEAVIEST, nameOf, points } from '../engine/pictures.js?v=5942df53';
+import { HEAVIEST, nameOf, points } from '../engine/pictures.js?v=aa56b5fa';
 export const RULES = { bytes: 4e6, most: 2048, least: 256, long: 3, side: 1024 };
 
 // what kind of picture it is and how large, from its first bytes: a file of another kind with the ending .jpg does not get through, and a huge one is not unpacked at all

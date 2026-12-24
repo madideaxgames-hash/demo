@@ -1,12 +1,12 @@
 // The panel of the light and the colours (tune.html). The city beside it is the site itself in a frame; the panel only hands it settings (core.tune) and turns its clock. Nothing here changes the site for others:
 // a variant is a text in a link (engine/knobs.js), a set with a name lies in the user's table (or, without its key, in this browser), and the usual light of the site is projects/<project>/look.json.
-import './words_tune.js?v=5942df53';
-import { KNOBS, SETS, TIMES, clean, pack, unpack, usual } from '../engine/knobs.js?v=5942df53';
-import { GROUPS, PARTS, THINGS, partsOf, usualOf } from '../engine/things.js?v=5942df53';
-import { MOST, facts, find, mine, picsOf, put as store, send as toTable, text as textOf, titleOf } from '../engine/pictures.js?v=5942df53';
-import { LIGHTS, PAINTS } from './ready.js?v=5942df53';
-import { check } from './check.js?v=5942df53';
-import { lang, locale, onLang, page, setLang, t } from '../engine/lang.js?v=5942df53';
+import './words_tune.js?v=aa56b5fa';
+import { KNOBS, SETS, TIMES, clean, pack, unpack, usual } from '../engine/knobs.js?v=aa56b5fa';
+import { GROUPS, PARTS, THINGS, partsOf, usualOf } from '../engine/things.js?v=aa56b5fa';
+import { MOST, facts, find, mine, picsOf, put as store, send as toTable, text as textOf, titleOf } from '../engine/pictures.js?v=aa56b5fa';
+import { LIGHTS, PAINTS } from './ready.js?v=aa56b5fa';
+import { check } from './check.js?v=aa56b5fa';
+import { lang, locale, onLang, page, setLang, t } from '../engine/lang.js?v=aa56b5fa';
 const NAMES = ['summer', 'autumn', 'winter'];       // as in engine/season.js, which would bring all of three.js along
 
 const $ = id => document.getElementById(id), el = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; }, icon = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 18 18'); p.setAttribute('d', d); s.append(p); return s; };

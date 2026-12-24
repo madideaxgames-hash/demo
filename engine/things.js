@@ -2,7 +2,7 @@
 // Settings: { things: { asphalt: { colour: 0x3a3a3c, bright: 120, ... }, ... } }, only what differs from the usual. They hold for every hour of the day. What they do in a shader: paint.js.
 // A new thing: one more line at the end of its group (the letters never change, the order may), THING(T_NAME) and DYE(colour) in its shader, its name in app/words_tune.js, its usual colour from test/colours.js
 // name: [two letters, usual colour, knobs]. The usual colour is the mean of what the shader paints (sRGB), so that a colour that is chosen comes out as chosen, with the pattern on it
-import { MOST, NAME } from './pictures.js?v=5942df53';
+import { MOST, NAME } from './pictures.js?v=aa56b5fa';
 export const THINGS = {
   band: ['ba', 0xeae7e1, 'ixcbswpzgm'], wall: ['wa', 0xc7c4bd, 'ixcbswpzgm'], soffit: ['so', 0x997c5f, 'ixcbswpzgm'], fin: ['fi', 0x9a7f5f, 'cbswpgm'], frame: ['fr', 0x3e3b3a, 'cbgm'], deck: ['de', 0xbbb5ab, 'ixcbswpzgm'], glass: ['gs', 0x9fb4c0, 'cbwm'], rail: ['ra', 0x9fb4c0, 'cbwm'],
   yard: ['ya', 0xbab3a9, 'ixcbswpzgm'], boards: ['bo', 0x8f745b, 'ixcbswpzgm'], planter: ['pl', 0xbcb6ac, 'cbswpzgm'], pool: ['po', 0x507f95, 'cbsw'], play: ['co', 0x674e40, 'cbswpgm'],

@@ -1,10 +1,10 @@
 // The open storey seen from above: every flat of it with walls cut at 1.5 m, floors, furniture. One flat type is one pair of meshes (rooms, things), copied to where core.flats says.
 // The two public storeys at the top are drawn the same way, each as one more type with one copy (halls.py).
-import * as T from '../../vendor/three.module.js?v=5942df53';
-import { AIR, DEVELOP, EVE, FINISH_GLSL, HEAD, LAMPS, LIGHT, SKIN, SURFACE } from './look.js?v=5942df53';
-import { FINISH } from './finish.js?v=5942df53';
-import { OUTDOOR } from './data.js?v=5942df53';
-import { MELT } from '../towers/shaders.js?v=5942df53';
+import * as T from '../../vendor/three.module.js?v=aa56b5fa';
+import { AIR, DEVELOP, EVE, FINISH_GLSL, HEAD, LAMPS, LIGHT, SKIN, SURFACE } from './look.js?v=aa56b5fa';
+import { FINISH } from './finish.js?v=aa56b5fa';
+import { OUTDOOR } from './data.js?v=aa56b5fa';
+import { MELT } from '../towers/shaders.js?v=aa56b5fa';
 
 const HALLS = ['T1L', 'T2L'], hallsOf = ({ plan, site }) => plan.towers.flatMap((q, t) => q.storeys.flatMap((s, n) => { if (!HALLS.includes(s)) return []; const [x, z] = site.world(...q.at); return [{ id: s, kind: s, t, n, origin: [x, q.y[n], z], yaw: site.yaw }]; }));
 const LIFT = .014, MAX = 6, V3 = (...a) => new T.Vector3(...a), v = x => ({ value: x });        // over the screed of the towers; copies of a flat type at once
@@ -31,7 +31,7 @@ vec3 open(vec3 P, Surf s, vec4 e){ vec3 V=normalize(cameraPosition-P), N=s.N; fl
 const ROOM_F = HEAD + LIGHT + SURFACE + FINISH_GLSL + SKIN + AIR + LIT + `centroid in vec2 vL, vS; flat in ivec2 vK;
 void main(){ cutAway(); vec3 N=normalize(vN); float px=max(length(dFdx(vP)),length(dFdy(vP))); Skin k=skin(vK.x,vS,vK.y,px); vec4 e=vK.x==13?vec4(0.,0.,0.,1.):texture(uMap,vL/uMapSize); if(vK.x==11) k.c*=0.;
 #ifndef LITE
-  if(k.h!=0.) N=bumped(vP,N,k.h);
+  vec3 n_=bumped(vP,N,k.h); if(k.h!=0.) N=n_;
 #endif
   o=vec4(open(vP,Surf(k.c,N,k.rough,k.spec,1.,0.,vec3(0.)),e),1.); }`;
 const THING_F = HEAD + LIGHT + `float gLamp=0.;\n` + SURFACE.replaceAll('uLampOn', 'gLamp') + FINISH_GLSL + LIT + `centroid in vec4 vC, vE; centroid in vec3 vG; flat in ivec4 vK; flat in ivec2 vW; flat in vec2 vB;
