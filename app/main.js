@@ -1,20 +1,20 @@
 // The page: puts the parts together, shows how the loading goes, runs the clock, the seasons and the rain, and draws. The visitor's way through towers, storeys and flats is home.js.
-import { makeCore } from '../engine/core.js?v=c5cd1f3d';
-import { makeMenu, onLang, page, t as say } from '../engine/lang.js?v=c5cd1f3d';
-import { NAMES } from '../engine/season.js?v=c5cd1f3d';
-import { makeSharp } from '../engine/sharp.js?v=c5cd1f3d';
-import './words.js?v=c5cd1f3d';
-import { furnitureOf } from '../parts/green/furnish.js?v=c5cd1f3d';
-import { makeFinish } from './finish.js?v=c5cd1f3d';
-import { makeHome } from './home.js?v=c5cd1f3d';
-import { countStats } from './stats.js?v=c5cd1f3d';
+import { makeCore } from '../engine/core.js?v=3011dd0a';
+import { makeMenu, onLang, page, t as say } from '../engine/lang.js?v=3011dd0a';
+import { NAMES } from '../engine/season.js?v=3011dd0a';
+import { makeSharp } from '../engine/sharp.js?v=3011dd0a';
+import './words.js?v=3011dd0a';
+import { furnitureOf } from '../parts/green/furnish.js?v=3011dd0a';
+import { makeFinish } from './finish.js?v=3011dd0a';
+import { makeHome } from './home.js?v=3011dd0a';
+import { countStats } from './stats.js?v=3011dd0a';
 
 page(); const $ = id => document.getElementById(id), sat = x => Math.min(Math.max(x, 0), 1), soft = k => k * k * (3 - 2 * k), t0 = performance.now(), progress = x => { const p = $('pro'); if (p) p.style.width = `${(x * 100).toFixed(1)}%`; };
 const PROJECT = document.querySelector('meta[name=project]')?.content ?? 'aphelion', ORDER = [['street', .35], ['towers', .6], ['green', .85], ['cars', .93], ['people', 1]], SPARE = ['cars', 'people'], nap = ms => new Promise(r => setTimeout(r, ms));
 let come = 0, built = 0; const bar = () => progress(.04 + .46 * come + .40 * built); bar();
 // all files of the first picture are asked for at once; the parts are built one after another as they come. While the city is being built the line is free again: the furniture comes then
-const files = ORDER.map(([n]) => import(`../parts/${n}/index.js?v=c5cd1f3d`)), core = await makeCore({ canvas: $('c'), project: PROJECT, first: async lite => (await Promise.all(files)).flatMap(m => m.files(lite)).concat('assets/ground.webp*'), told: x => { come = x; bar(); } }), { Q, cam, ctl, pipe, lite, season } = core, parts = {}, glassU = pipe.pOut.u;
-core.begun.then(async () => { core.early((await import('../parts/furniture/index.js?v=c5cd1f3d')).files()); core.early((await import('../parts/interiors/index.js?v=c5cd1f3d')).files(core)); }).catch(() => {}); let shown; core.later = new Promise(r => { shown = r; });
+const files = ORDER.map(([n]) => import(`../parts/${n}/index.js?v=3011dd0a`)), core = await makeCore({ canvas: $('c'), project: PROJECT, first: async lite => (await Promise.all(files)).flatMap(m => m.files(lite)).concat('assets/ground.webp*'), told: x => { come = x; bar(); } }), { Q, cam, ctl, pipe, lite, season } = core, parts = {}, glassU = pipe.pOut.u;
+core.begun.then(async () => { core.early((await import('../parts/furniture/index.js?v=3011dd0a')).files()); core.early((await import('../parts/interiors/index.js?v=3011dd0a')).files(core)); }).catch(() => {}); let shown; core.later = new Promise(r => { shown = r; });
 
 // ------------------------------------------------------------------ the city, one part after another; furniture and rooms come when it is already on the screen
 core.lights.length = 0;
@@ -57,7 +57,7 @@ const stats = countStats(home);
 // the furniture of the yard, then the rooms. A file that did not come is asked for again, later and later; what is there already stays
 async function indoors() {
   const yard = parts.green.loaded.catch(e => console.warn('the yard stays empty:', e.message)); await core.later; parts.furniture ??= await furnitureOf(core);        // the shaders of the yard and of the rooms are made side by side
-  if (!parts.interiors) { const I = parts.interiors = core.use(await (await import('../parts/interiors/index.js?v=c5cd1f3d')).build(core, { parts })); parts.towers.onCut(q => I.show(q)); fin = makeFinish($('fin'), I.finish); glass(); stats?.chose(I.finish); home.came(I); came(I); window.NSC.inside = true; }
+  if (!parts.interiors) { const I = parts.interiors = core.use(await (await import('../parts/interiors/index.js?v=3011dd0a')).build(core, { parts })); parts.towers.onCut(q => I.show(q)); fin = makeFinish($('fin'), I.finish); glass(); stats?.chose(I.finish); home.came(I); came(I); window.NSC.inside = true; }
   await parts.interiors.prepare(); await yard; parts.interiors.outdoors(parts.green); window.NSC.all = true; }
 (async () => { for (let i = 1; ; i++) try { return await indoors(); } catch (e) { console.warn('the rooms are not all here yet:', e.message); await nap(Math.min(i * 5000, 30000)); } })();
 

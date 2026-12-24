@@ -1,6 +1,6 @@
 // Where people go: along the walks of the street, over crossings only when they may, along the paths of the green. No drawing here, so it can be checked without a picture.
 // roads: { walks: [{ id, cls, p, w, y, a, b, j, g }], signal, phase(j, g) }; paths: [{ p: [[x, z]] or [[x, y, z]], y: a number or one for each point, n: how many people it is meant for, w }]
-import { Path } from '../cars/traffic.js?v=c5cd1f3d';
+import { Path } from '../cars/traffic.js?v=3011dd0a';
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b), rnd = Math.random, AHEAD = .85;
 
 export class Routes {

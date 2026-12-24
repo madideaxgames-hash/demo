@@ -1,7 +1,7 @@
 // The materials of the towers: place() puts a vertex where the storeys stand and cuts the tower with a level plane, SOLID paints everything that is built,
 // PANE is the glass of the closed storeys (mirror of the surroundings, a room by formula behind it), RAIL the thin clear glass of railings and of the opened storey.
-import { HEAD, LIGHT, NOISE } from '../../engine/glsl.js?v=c5cd1f3d';
-import { AROUND } from '../../engine/around.js?v=c5cd1f3d';
+import { HEAD, LIGHT, NOISE } from '../../engine/glsl.js?v=3011dd0a';
+import { AROUND } from '../../engine/around.js?v=3011dd0a';
 
 // The base colours, linear. Others may take them (index.js, look), so that what they draw agrees with the towers. rail, frame and fin are the middle of a range: every piece has its own tone
 export const LOOK = { band: [.835, .812, .772], soffit: [.45, .285, .16], deck: [.52, .485, .43], rail: [.415, .3275, .2325], frame: [.0525, .0495, .0475], fin: [.3015, .1905, .095], cap: [.042, .037, .032] };

@@ -1,19 +1,19 @@
 // The heart of every page: the drawing card, the uniforms all materials share, the scenes, sky, sun, lamps, seasons, rain, shadows and the frame.
 // It knows nothing about a project. The parts of a scene (parts/<name>/index.js) are built with it: build(core, options).
-import * as T from '../vendor/three.module.js?v=c5cd1f3d';
-import { OrbitControls } from '../vendor/OrbitControls.js?v=c5cd1f3d';
-import { makeMaterials } from './materials.js?v=c5cd1f3d';
-import { Pipeline } from './pipeline.js?v=c5cd1f3d';
-import { clockOf, setTime, sunOf } from './light.js?v=c5cd1f3d';
-import { bakeSky } from './skylight.js?v=c5cd1f3d';
-import { isLite, bakeNoise, breath } from './lite.js?v=c5cd1f3d';
-import { Season, NAMES, makeAir } from './season.js?v=c5cd1f3d';
-import { Around } from './around.js?v=c5cd1f3d';
-import { bytes, early, json, loadPack, picture } from './pack.js?v=c5cd1f3d';
-import { makeFlats } from './flats.js?v=c5cd1f3d';
-import { honest } from './honest.js?v=c5cd1f3d';
-import { Field, ROW, ROWS, row } from './field.js?v=c5cd1f3d';
-import { SOLID_V, SOLID_F, DEPTH, KIND } from './solid.js?v=c5cd1f3d';
+import * as T from '../vendor/three.module.js?v=3011dd0a';
+import { OrbitControls } from '../vendor/OrbitControls.js?v=3011dd0a';
+import { makeMaterials } from './materials.js?v=3011dd0a';
+import { Pipeline } from './pipeline.js?v=3011dd0a';
+import { clockOf, setTime, sunOf } from './light.js?v=3011dd0a';
+import { bakeSky } from './skylight.js?v=3011dd0a';
+import { isLite, bakeNoise, breath } from './lite.js?v=3011dd0a';
+import { Season, NAMES, makeAir } from './season.js?v=3011dd0a';
+import { Around } from './around.js?v=3011dd0a';
+import { bytes, early, json, loadPack, picture } from './pack.js?v=3011dd0a';
+import { makeFlats } from './flats.js?v=3011dd0a';
+import { honest } from './honest.js?v=3011dd0a';
+import { Field, ROW, ROWS, row } from './field.js?v=3011dd0a';
+import { SOLID_V, SOLID_F, DEPTH, KIND } from './solid.js?v=3011dd0a';
 export { T, Field, ROW, ROWS, row, KIND };
 
 // a box as geometry for solid.js: size, middle, kind, linear colour

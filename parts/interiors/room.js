@@ -1,10 +1,10 @@
 // The walk inside a flat. The city is not drawn then: it is photographed from the place of the visitor into a cube, and again when the light or the weather changes. Drawn through core.stage.
 // The light is baked in parts (light.py); they are mixed by the hour, the weather and the season with the colours the photograph has on each side. The sun itself, the mirrors and the polished floor are real.
-import * as T from '../../vendor/three.module.js?v=c5cd1f3d';
-import { AIR, DEVELOP, FINISH_GLSL, HEAD, LIGHT, SKIN, SURFACE } from './look.js?v=c5cd1f3d';
-import { FINISH } from './finish.js?v=c5cd1f3d';
-import { PARTS } from './data.js?v=c5cd1f3d';
-import { navigator, WIDTH } from './navigate.js?v=c5cd1f3d';
+import * as T from '../../vendor/three.module.js?v=3011dd0a';
+import { AIR, DEVELOP, FINISH_GLSL, HEAD, LIGHT, SKIN, SURFACE } from './look.js?v=3011dd0a';
+import { FINISH } from './finish.js?v=3011dd0a';
+import { PARTS } from './data.js?v=3011dd0a';
+import { navigator, WIDTH } from './navigate.js?v=3011dd0a';
 
 const EYE = 1.58, HC = 3, DAY = 12.5, LAMP = 2.9, v = x => ({ value: x }), V3 = (...a) => new T.Vector3(...a), sat = x => Math.min(Math.max(x, 0), 1), soft = k => { k = sat(k); return k * k * (3 - 2 * k); };
 // everything is computed in the frame of the flat: uEyeL, uSunL are the eye and the sun there

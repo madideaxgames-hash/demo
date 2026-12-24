@@ -1,5 +1,5 @@
 // The words of this page that the engine's own list (engine/lang.js) does not have: the rooms, what is seen from a flat, the common storeys. [English, Russian, Kazakh]
-import { add } from '../engine/lang.js?v=c5cd1f3d';
+import { add } from '../engine/lang.js?v=3011dd0a';
 add({
   storeyFacts: [['Tower {t} · {h} m up · {n} apartment', 'Tower {t} · {h} m up · {n} apartments'], ['Башня {t} · {h} м · {n} квартира', 'Башня {t} · {h} м · {n} квартиры', 'Башня {t} · {h} м · {n} квартир'], '{t}-мұнара · {h} м · {n} пәтер'],
   common: ['Tower {t} · {what}', 'Башня {t} · {what}', '{t}-мұнара · {what}'], podium: ['Podium', 'Подиум', 'Подиум'], podiumFacts: ['lobbies, restaurant, shops, garden on top', 'вестибюли, ресторан, магазины, сверху сад', 'вестибюльдер, мейрамхана, дүкендер, үстінде бақ'],

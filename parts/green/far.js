@@ -2,9 +2,9 @@
 // from four heights. They hold no colours but what the colour is made of (the number of a leaf, light and dark, which way it looks, the wood under the leaves),
 // so that seasons, snow, sun, lamps and haze are worked out for every point like on the real tree. A tree always turns the same side to the camera, the light turns over it:
 // therefore nothing changes suddenly when the camera goes round.
-import * as T from '../../vendor/three.module.js?v=c5cd1f3d';
-import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=c5cd1f3d';
-import { V, KINDS, BARK, HOLES, SWAP, TONE } from './plants.js?v=c5cd1f3d';
+import * as T from '../../vendor/three.module.js?v=3011dd0a';
+import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=3011dd0a';
+import { V, KINDS, BARK, HOLES, SWAP, TONE } from './plants.js?v=3011dd0a';
 
 const { sin, cos, PI, max } = Math, UPWARD = [0, 20, 42, 72], SS = 3, FACES = 26, v = x => ({ value: x }), nf = x => x.toFixed(4);       // UPWARD: degrees the camera stands above the tree; SS: points of the drawing for one of the picture
 // metres from the camera at which the picture takes over, for each metre of the tree (a lens of 32 degrees). The change goes on from SWAP.full to SWAP.out of it: first the picture comes, then the pieces of the tree go

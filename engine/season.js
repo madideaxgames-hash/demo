@@ -1,7 +1,7 @@
 // Summer, autumn, winter: how far each one has come (uFall colours, uBare fallen leaves, uSnow snow), which trees stand in the places of the palms,
 // leaves in the air, falling snow. The materials read the uniforms, see glsl.js.
-import * as T from '../vendor/three.module.js?v=c5cd1f3d';
-import { HEAD, LIGHT } from './glsl.js?v=c5cd1f3d';
+import * as T from '../vendor/three.module.js?v=3011dd0a';
+import { HEAD, LIGHT } from './glsl.js?v=3011dd0a';
 const sat = x => Math.min(Math.max(x, 0), 1), soft = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 export const NAMES = ['summer', 'autumn', 'winter'], TIME = 5.5;
 //             colours, leaves down, snow

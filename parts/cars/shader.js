@@ -1,5 +1,5 @@
 // How a car looks: lacquer with a clear coat that mirrors the sky and the town, glass one sees through, lamps, wheels that roll and steer, the shade and the light on the road.
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=c5cd1f3d';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=3011dd0a';
 
 // a copy: iA place and turn round y; iC colour of the paint, how much of the car is there (it fades in at the edge of the town); iD angle of the wheels, steering, lean along the car, signs: 1 brake, 2 left, 4 right, 8 driver, 16 lamps stay off
 export const STRIDE = 12, ROWS = [['iA', 4, 0], ['iC', 4, 4], ['iD', 4, 8]];
