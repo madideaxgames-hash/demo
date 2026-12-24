@@ -16,7 +16,7 @@ float strip(float d, float w, float px){ return clamp((w-d)/px+.5,0.,1.)*min(1.,
 // the two tracks of the wheels in a lane: x how dark, y how far from the middle of one. f across the lane, a along the road, id of the lane
 vec2 tracks(float f, float a, float id, float px, out float sd){ float s=(vn(vec2(a*.05,id*5.))-.5)*.08, l=abs(f-.24-s), k=abs(f-.76-s), d=min(l,k); sd=l<k?0.:9.; return vec2(mix(smoothstep(.145,.035,d)*(.35+.65*smoothstep(.25,.65,fbm3(vec2(a*.045,id*3.+sd)))),.26,smoothstep(.6,1.8,px)),d); }
 vec3 asphalt(vec2 q, Road w, float px, out float r, out vec2 lean){
-  vec3 W=texture(uWear,vec2(q.x*.9363+q.y*.3511,q.y*.9363-q.x*.3511)/40.).rgb, S=texture(uStone,q/2.4).rgb; float big=fbm3(q*.075), rag=(S.r-.5)*.022, near=1.-smoothstep(.02,.10,px), wheel=0., old=1.; lean=(S.gb-.502)*.95*(1.-smoothstep(.004,.03,px)); r=.93;
+  vec3 W=texture(uWear,vec2(q.x*.9363+q.y*.3511,q.y*.9363-q.x*.3511)*SIZE/40.).rgb, S=texture(uStone,q*SIZE/2.4).rgb; float big=fbm3(q*SIZE*.075), rag=(S.r-.5)*.022, near=1.-smoothstep(.02,.10,px), wheel=0., old=1.; lean=(S.gb-.502)*.95*(1.-smoothstep(.004,.03,px)); r=.93;
   vec3 c=mix(vec3(.070,.071,.075),vec3(.152,.147,.140),clamp(big*1.9-.52+(W.b-.5)*1.5,0.,1.));
   vec2 g=vec2(w.al,0.); float f=fract(w.lane), W_=uAve.y;
   if(w.lane>=0.){
@@ -45,7 +45,7 @@ vec3 asphalt(vec2 q, Road w, float px, out float r, out vec2 lean){
   c*=mix(1.,.36+1.28*S.r,.92); c=mix(c,vec3(.170,.160,.142),smoothstep(.55,.04,w.edge)*(.22+.30*vn(vec2(w.al*.9,3.))));      // the dust along the kerb
   lean*=1.-.6*max(seal,wheel*.5); return c; }
 // paint wears off where the wheels run and on the tops of the stones: 0 gone, 1 there
-float painted(vec2 q, Road w, float px, float r){ float n=fbm3(q*1.7)*.75+.30*vn(q*23.)+.32*(.93-r)+.30*(texture(uStone,q/2.4).r-.5); return mix(1.-.92*smoothstep(.62,.80,n),.90,smoothstep(.05,.30,px)); }
+float painted(vec2 q, Road w, float px, float r){ float n=fbm3(q*1.7)*.75+.30*vn(q*23.)+.32*(.93-r)+.30*(texture(uStone,q*SIZE/2.4).r-.5); return mix(1.-.92*smoothstep(.62,.80,n),.90,smoothstep(.05,.30,px)); }
 // How much of the snow stays on roads (road) and walks. Near by it lies in patches as everywhere (snowOn of the engine); from afar, and a good part of it on the small streets, it is their mean: patches smaller than a point of the screen are black shreds.
 float roadSnow(vec2 q, Road w, float px){ float f=fract(w.lane), k=w.lane>=0.?mix(.10+.14*fbm3(q*.4),mix(.14,.98,smoothstep(1.0,.15,w.edge))+.15*smoothstep(.16,.03,min(f,1.-f))*(1.-smoothstep(.5,1.5,px)),smoothstep(-1.,6.,w.out_)):w.mid>.5?.10+.14*fbm3(q*.4):.20+.22*fbm3(q*.4); return k; }
 float walkSnow(vec2 q){ return .24+.20*fbm3(q*.23); }

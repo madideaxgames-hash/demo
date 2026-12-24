@@ -1,6 +1,6 @@
 // The common material of everything that is modelled: a vertex says WHAT it is made of (aN.w, KIND) and its colour (aC); the pattern, gloss and light come from here.
 // Colours are written as square roots of linear light (tools/pack.py does it). A part that needs more writes its own shader with core.mk(HEAD + ..., HEAD + LIGHT + ...).
-import { HEAD, LIGHT } from './glsl.js?v=b388887a';
+import { HEAD, LIGHT } from './glsl.js?v=8f9bd671';
 
 export const KIND = { paint: 0, concrete: 1, wood: 2, bronze: 3, metal: 4, glass: 5, paving: 6, fabric: 7, leaf: 8, lamp: 9, asphalt: 10, soil: 11, chrome: 12, rubber: 13, gloss: 14, marble: 15, brick: 16, slate: 17, grass: 18, skin: 19 };
 
@@ -53,5 +53,5 @@ Surf made(int k, vec3 c, float ao, vec3 P, vec3 L, vec3 M, vec3 N, float seed, f
 `;
 export const SOLID_F = HEAD + LIGHT + SURFACES + `
 in vec3 vP, vN, vL, vM; in vec4 vC; flat in ivec2 vK; flat in vec4 vI; out vec4 o;
-void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; float px=max(length(dFdx(vP)),length(dFdy(vP))); o=vec4(lit(vP,made(vK.x,vC.rgb,vC.a,vP,vL,normalize(vM),N,vI.x,px)),1.); }`;
+void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; float px=max(length(dFdx(vP)),length(dFdy(vP))); THING(vK.x==8||vK.x==18?T_SHRUB:vK.x==9?-1:T_PROP) Surf s=made(vK.x,vC.rgb,vC.a,vP,vL*SIZE,normalize(vM),N,vI.x,px*SIZE); DYE(s.alb) GLOSS(s.rough,s.spec) o=vec4(lit(vP,s),1.); }`;
 export const DEPTH = HEAD + 'out vec4 o; void main(){ o=vec4(1.); }';

@@ -1,7 +1,7 @@
 // The shaders of the part "street": ground, water. (Houses: houses.js, the surroundings: ring.js.) All begin with HEAD + LIGHT of the engine, so sun, lamps, rain and seasons are the same everywhere.
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=b388887a';
-import { ROADS } from './roads.js?v=b388887a';
-import { SHINE } from './night.js?v=b388887a';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=8f9bd671';
+import { ROADS } from './roads.js?v=8f9bd671';
+import { SHINE } from './night.js?v=8f9bd671';
 
 // the frame of the site: u along the main road, v to the south; uAx: its axes in the world
 export const SITE = `uniform vec4 uAx; vec2 siteUV(vec3 p){ return vec2(dot(p.xz,uAx.xy),dot(p.xz,uAx.zw)); }
@@ -27,10 +27,11 @@ vec3 court(vec2 q, float px, float near){ vec2 p=q-uCourt.xy, a=abs(p); float X=
 `;
 export const GROUND_F = HEAD + LIGHT + SITE + TURF + ROADS + COURT + `
 in vec3 vP; flat in vec3 vN; flat in vec3 vC; flat in int vK; out vec4 o;
-void main(){ vec3 N=normalize(vN); vec2 q=siteUV(vP); float px=max(length(dFdx(q)),length(dFdy(q))), near=1.-smoothstep(.01,.05,px); vec3 c=vec3(.3), e=vec3(0); float r=.9, sp=.3, tr=0., hard=1., film=1.;
-  vec2 tu=tileUV(vP); vec4 m=any(greaterThan(abs(tu-.5),vec2(.499)))?vec4(0):texture(uMask,tu); Road w=Road(-1.,9.,0.,q.y,0.,99.); if(vK<=1) w=roadAt(q); float edge=w.edge; vec2 lean=vec2(0);
+void main(){ vec3 N=normalize(vN); vec2 q=siteUV(vP); float px=max(length(dFdx(q)),length(dFdy(q))), near=1.-smoothstep(.01,.05,px); vec3 c=vec3(.3), e=vec3(0); float r=.9, sp=.3, tr=0., hard=1., film=1.; vec2 Q=q;
+  THING(vK==0||vK==1?T_ASPHALT:vK==2||vK==16?T_KERB:vK==3||vK==9||vK==15?T_PAVING:vK==4?T_SETT:vK==5?T_CYCLE:vK==6||vK==10?T_LAWN:vK==7||vK==14?T_BED:vK==8?T_GRAVEL:vK==12?T_BOARDS:T_PLAY)
+  vec2 tu=tileUV(vP); vec4 m=any(greaterThan(abs(tu-.5),vec2(.499)))?vec4(0):texture(uMask,tu); Road w=Road(-1.,9.,0.,q.y,0.,99.); if(vK<=1) w=roadAt(q); float edge=w.edge; vec2 lean=vec2(0); if(vK>1){ q*=SIZE; px*=SIZE; }
   if(vK==0) c=asphalt(q,w,px,r,lean);
-  else if(vK==1){ c=asphalt(q,w,px,r,lean); float k=painted(q,w,px,r); c=mix(c,vec3(.66,.655,.63)*(.90+.14*fbm3(q*2.1)),k); r=mix(r,.62,k); lean*=1.-.6*k; }
+  else if(vK==1){ c=asphalt(q,w,px,r,lean); float k=painted(q,w,px,r), r1=.62, s1=sp; vec3 p=vec3(.66,.655,.63)*(.90+.14*fbm3(q*2.1)); DYE(c) GLOSS(r,sp) THING(T_LINE) DYE(p) GLOSS(r1,s1) c=mix(c,p,k); r=mix(r,r1,k); lean*=1.-.6*k; }
   else if(vK==2||vK==16){ float j=smoothstep(.492,.499,abs(fract((abs(uAx.x)>0.?q.x+q.y:0.)/1.)-.5))*near; c=vec3(.42,.415,.40)*(.90+.16*vn(q*38.)*near+.06*fbm3(q*3.))*(1.-.45*j); r=.8; }
   else if(vK==3){ vec2 t=q/vec2(.90,.45); t.x+=.5*mod(floor(t.y),2.); vec2 i=floor(t), f=abs(fract(t)-.5)*vec2(.90,.45); float j=smoothstep(.0045,.0,min(.45-f.x,.225-f.y))*(1.-smoothstep(.004,.03,px)); vec3 k=mix(vec3(.375,.355,.325),vec3(.445,.425,.395),h1(i)); k=mix(k,vec3(.34,.335,.325),step(.86,h1(i+7.)));
     c=mix(vec3(.405,.385,.355),k,1.-smoothstep(.10,.5,px))*(.94+.10*fbm3(q*1.7)); c*=mix(1.,.93+.13*vn(q*52.),near)*(1.-.45*j); r=.70; sp=.35; }
@@ -45,14 +46,14 @@ void main(){ vec3 N=normalize(vN); vec2 q=siteUV(vP); float px=max(length(dFdx(q
   else if(vK==12){ float b=q.y/.14, i=floor(b), f=fract(b), k=1.-smoothstep(.01,.05,px); c=vec3(.235,.150,.090)*(.84+.32*h1(vec2(i,floor(q.x/3.+h1(vec2(i,2.))))))*(1.+.18*(fbm3(vec2(q.x*2.,q.y*28.))-.5)*near)*mix(1.,.55+.45*smoothstep(0.,.07,min(f,1.-f)),k); r=.75; }
   else if(vK==13){ c=court(q,px,near); r=.8; }
   else { c=vec3(.42,.41,.39)*(.9+.16*fbm3(q*.7)); r=.8; }
-  if(vK!=1) c*=vC; float ao=1.-.10*m.g; if(vK==16) ao=.8;
-  if(uFall>.002){ if(hard<.5) c=mix(c,dot(c,vec3(.3,.6,.1))*vec3(1.75,1.28,.34),(vK==6?.34:.62)*uFall); c=litter(c,q,vK==0?.03+.30*smoothstep(1.3,.1,edge)+.22*m.g:vK==1?.02:vK>5?.16+.75*m.g:.07+.42*m.g,px); }
+  if(vK!=1){ DYE(c) GLOSS(r,sp) } if(vK!=1) c*=vC; float ao=1.-.10*m.g; if(vK==16) ao=.8;
+  if(uFall>.002){ if(hard<.5) c=mix(c,dot(c,vec3(.3,.6,.1))*vec3(1.75,1.28,.34),(vK==6?.34:.62)*uFall); c=litter(c,Q,vK==0?.03+.30*smoothstep(1.3,.1,edge)+.22*m.g:vK==1?.02:vK>5?.16+.75*m.g:.07+.42*m.g,px); }
   Surf s; float flat_=-1.;
   if(uSnow>.002){       // cleared roads and walks, white gardens
-    if(vK<=1) flat_=roadSnow(q,w,px)*(vK==1?.5:1.); else if(vK==3||vK==5||vK==9||vK==4) flat_=walkSnow(q); else gSnow=vK==2||vK==16?.62:vK==8||vK==12?.6:1.08-.2*m.g; if(vK==10) gSnow*=smoothstep(-.60,-.35,vP.y); gSnow+=.26*uPile*(1.-gSnow); if(hard>.5){ c*=1.-.26*uSnow; r=mix(r,.45,uSnow*.6); sp=1.; } }
+    if(vK<=1) flat_=roadSnow(Q,w,px)*(vK==1?.5:1.); else if(vK==3||vK==5||vK==9||vK==4) flat_=walkSnow(Q); else gSnow=vK==2||vK==16?.62:vK==8||vK==12?.6:1.08-.2*m.g; if(vK==10) gSnow*=smoothstep(-.60,-.35,vP.y); gSnow+=.26*uPile*(1.-gSnow); if(hard>.5){ c*=1.-.26*uSnow; r=mix(r,.45,uSnow*.6); sp=1.; } }
   if(lean.x!=0.) N=normalize(N+vec3(uAx.x,0.,uAx.y)*lean.x+vec3(uAx.z,0.,uAx.w)*lean.y); s=Surf(c,N,r,sp,ao,tr,e); if(flat_>=0.) snowy(s,cover(vP.xz,flat_,px,vK==0&&w.lane<0.&&w.mid<.5?.6:0.)*smoothstep(.30,.72,N.y));
   vec3 res=lit(vP,s);
-  if(uWet>.004&&N.y>.6&&vP.y>-.2) res=wetRoad(res,vP,q,edge,vK<=1?.500:hard>.5?.56:.62,hard,mix(1.,.45,m.r),px);
+  if(uWet>.004&&N.y>.6&&vP.y>-.2) res=wetRoad(res,vP,Q,edge,vK<=1?.500:hard>.5?.56:.62,hard,mix(1.,.45,m.r),px);
   o=vec4(res,1.); }`;
 
 // The lake. Waves of three sizes that grow calmer with the distance, a mirror that is stretched downwards like on real water, clear green depth, ice in winter.
@@ -60,11 +61,11 @@ export const WATER_F = '#define NOTEX\n' + HEAD + LIGHT + SHINE + `
 in vec3 vP; out vec4 o; float uF;
 // the trees of the bank as the water shows them to somebody who looks down from a tower: follow the mirrored look over the picture of the crowns. The real mirror has them too, but from up there only as a thin edge; a little higher than they are they make the lake deep and dark
 float bank(vec3 P, vec3 R){ float hit=0.; for(int i=0;i<4;i++){ float t=7.+13.*float(i)+3.*float(i*i); vec2 u=tileUV(P+R*t); if(any(greaterThan(abs(u-.5),vec2(.499)))) break; hit=max(hit,smoothstep(.15,.55,textureLod(uMask,u,2.).g)*smoothstep(4.,-5.,R.y*t-19.-5.*vn((P.xz+R.xz*t)*.16))); } return hit; }
-float wv(vec2 p){ vec2 w=vec2(.8,.6); float s=(sin(dot(p,w)*.9+uTime*.9+2.*vn(p*.13))+sin(dot(p,vec2(-.35,.94))*1.4+uTime*1.1+2.*vn(p*.17+4.)))*.16; s+=vn(p*.55+uTime*vec2(.16,.11))*1.0+vn(p*1.5-uTime*vec2(.24,.17))*.46*uF; return s+vn(p*4.1+uTime*vec2(.5,-.36))*.15*uF*uF; }
-void main(){ vec2 p=vP.xz; vec3 V=cameraPosition-vP; float e=.10, d=length(V), px=max(length(dFdx(p)),length(dFdy(p))); V/=d; uF=1.-smoothstep(30.,240.,d)*.8; float rip=smoothstep(.38,.66,vn(p*vec2(.030,.052)+uTime*.02)*.7+vn(p*.11-uTime*.03)*.3), gust=.35+1.15*rip, amp=.036*gust*(1.+.5*uRain), a=wv(p);
-  vec2 dr=drops(p,px)*.8, sl=vec2(a-wv(p+vec2(e,0.)),a-wv(p+vec2(0.,e)))/e*amp-dr; vec3 N=normalize(vec3(sl.x,1.,sl.y)); vec2 tu=tileUV(vP); float shore=any(greaterThan(abs(tu-.5),vec2(.5)))?.7:texture(uMask,tu).b, nv=max(dot(N,V),0.), f=(.022+.978*pow(1.-nv,mix(5.,4.1,rip)))*mix(1.,mix(1.55,2.3,rip),smoothstep(.12,.32,V.y));
-  vec3 deep=vec3(.021,.036,.018), shal=vec3(.066,.074,.038), body=mix(shal,deep,smoothstep(.05,.62,shore)); body=lit(vP,Surf(body,vec3(0,1,0),1.,0.,1.,0.,vec3(0)));
-  vec3 R=reflect(-V,N); R.y=abs(R.y); vec3 rf=skyCol(R); if(uReflOn>.5){ vec4 q=uReflMat*vec4(vP+vec3(N.x,0.,N.z)*(7.+d*.03),1.); vec2 uv=q.xy/q.w; float st=.010+.020*gust*clamp(d/90.,.3,1.); rf=vec3(0); float w=0.; int n=uNight>.3?2:1; if(n>1) st*=1.9; for(int i=-n;i<=n;i++){ float k=float(i); rf+=min(textureLod(uRefl,clamp(uv+vec2(0.,k*st),.002,.998),.6+1.1*min(abs(k),1.)).rgb,vec3(6.))*(1.-.35*abs(k)); w+=1.-.35*abs(k); } rf/=w; }      // by night the lit towers are drawn out longer
+float wv(vec2 p){ p*=SIZE; vec2 w=vec2(.8,.6); float s=(sin(dot(p,w)*.9+uTime*.9+2.*vn(p*.13))+sin(dot(p,vec2(-.35,.94))*1.4+uTime*1.1+2.*vn(p*.17+4.)))*.16; s+=vn(p*.55+uTime*vec2(.16,.11))*1.0+vn(p*1.5-uTime*vec2(.24,.17))*.46*uF; return s+vn(p*4.1+uTime*vec2(.5,-.36))*.15*uF*uF; }
+void main(){ THING(T_LAKE) vec2 p=vP.xz; vec3 V=cameraPosition-vP; float e=.10, d=length(V), px=max(length(dFdx(p)),length(dFdy(p))); V/=d; uF=1.-smoothstep(30.,240.,d)*.8; float rip=smoothstep(.38,.66,vn(p*vec2(.030,.052)+uTime*.02)*.7+vn(p*.11-uTime*.03)*.3), gust=.35+1.15*rip, amp=.036*gust*(1.+.5*uRain)*STRONG/SIZE, a=wv(p);
+  vec2 dr=drops(p,px)*.8, sl=vec2(a-wv(p+vec2(e,0.)),a-wv(p+vec2(0.,e)))/e*amp-dr; vec3 N=normalize(vec3(sl.x,1.,sl.y)); vec2 tu=tileUV(vP); float shore=any(greaterThan(abs(tu-.5),vec2(.5)))?.7:texture(uMask,tu).b, nv=max(dot(N,V),0.), f=(.022+.978*pow(1.-nv,mix(5.,4.1,rip)))*mix(1.,mix(1.55,2.3,rip),smoothstep(.12,.32,V.y)); f=MIRR(f);
+  vec3 deep=vec3(.021,.036,.018), shal=vec3(.066,.074,.038), body=mix(shal,deep,smoothstep(.05,.62,shore))*HUE*BRIGHT; body=lit(vP,Surf(body,vec3(0,1,0),1.,0.,1.,0.,vec3(0)));
+  vec3 R=reflect(-V,N); R.y=abs(R.y); vec3 rf=skyCol(R); if(uReflOn>.5){ vec4 q=uReflMat*vec4(vP+vec3(N.x,0.,N.z)*(7.+d*.03),1.); vec2 uv=q.xy/q.w; float st=.010+.020*gust*clamp(d/90.,.3,1.); rf=vec3(0); float w=0.; int n=uNight>.3?2:1; if(n>1) st*=1.9; for(int i=-n;i<=n;i++){ float k=float(i); rf+=min(textureLod(uRefl,clamp(uv+vec2(0.,k*st),.002,.998),.6+1.1*min(abs(k),1.)).rgb,vec3(6.))*(1.-.35*abs(k)); w+=1.-.35*abs(k); } rf/=w; } rf*=mix(vec3(1.),HUE,.35);      // by night the lit towers are drawn out longer
   float up=smoothstep(.12,.32,V.y)*(1.-.6*uBare); if(up>.01) rf=mix(rf,vec3(.026,.044,.019)*(uSunCol*.40+uZenith),bank(vP,normalize(R+vec3(N.x,0.,N.z)*.8))*up*mix(.92,.55,rip)*(1.-.75*uNight));      // calm water shows the trees, rippled water more of the sky
   float sun=sunShadow(vP,vec3(0,1,0)); vec3 g=uSunCol*(ggx(N,V,uSunDir,.10,.03)+.35*ggx(N,V,uSunDir,.26,.03))*sun; vec3 c=mix(body,rf*mix(vec3(.93,1.,.97),vec3(1),uNight),clamp(f*(1.05+.75*uNight)+.02,0.,1.))+g; if(uLampOn>.004) c+=shine(vP,V,sl*1.6,px)*uLamp*uLampOn*(1.-uSnow);
   if(uSnow>.002){       // ice from the banks inwards, blown snow on it, cracks

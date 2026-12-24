@@ -2,10 +2,10 @@
 // from four heights. They hold no colours but what the colour is made of (the number of a leaf, light and dark, which way it looks, the wood under the leaves),
 // so that seasons, snow, sun, lamps and haze are worked out for every point like on the real tree. A tree always turns the same side to the camera, the light turns over it:
 // therefore nothing changes suddenly when the camera goes round.
-import * as T from '../../vendor/three.module.js?v=b388887a';
-import { copy } from '../../engine/field.js?v=b388887a';
-import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=b388887a';
-import { V, KINDS, BARK, HOLES, SWAP, TONE } from './plants.js?v=b388887a';
+import * as T from '../../vendor/three.module.js?v=8f9bd671';
+import { copy } from '../../engine/field.js?v=8f9bd671';
+import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=8f9bd671';
+import { V, KINDS, BARK, HOLES, SWAP, TONE, PLANT } from './plants.js?v=8f9bd671';
 
 const { sin, cos, PI, max } = Math, UPWARD = [0, 20, 42, 72], SS = 3, FACES = 26, v = x => ({ value: x }), nf = x => x.toFixed(4);       // UPWARD: degrees the camera stands above the tree; SS: points of the drawing for one of the picture
 // metres from the camera at which the picture takes over, for each metre of the tree (a lens of 32 degrees). The change goes on from SWAP.full to SWAP.out of it: first the picture comes, then the pieces of the tree go
@@ -47,7 +47,7 @@ void main(){ vec4 F=uFace[int(iF.z+.5)]; float s=iT.w; vec3 C=iT.xyz+vec3(0.,F.y
   { vec3 a=P-cameraPosition; float k=min(r*.45/d,.5); P=cameraPosition+a*(1.-k); }       // nearer to the camera, but of the same size: a crown is round, it hides what stands close behind it
 #endif
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
-  int kd=int(mod(F.w,100.)+.5); vec4 k0=uKind[kd*4], k1=uKind[kd*4+1], k2=uKind[kd*4+2], k3=uKind[kd*4+3]; vec3 tint=tone(iF.y); vLo=leaf(k0,k1,k2,k3,.12,iF.x,kd)*tint; vHi=leaf(k0,k1,k2,k3,.88,iF.x,kd)*tint; vKd=vec4(k0.a>.75?1.:0.,k1.a,fade,kd==4?1.:0.);
+  int kd=int(mod(F.w,100.)+.5); vec4 k0=uKind[kd*4], k1=uKind[kd*4+1], k2=uKind[kd*4+2], k3=uKind[kd*4+3]; vec3 tint=tone(iF.y); vLo=leaf(k0,k1,k2,k3,.12,iF.x,kd)*tint; vHi=leaf(k0,k1,k2,k3,.88,iF.x,kd)*tint; vKd=vec4(k0.a>.75?1.:0.,k1.a,fade,kd);
 #ifndef SHADE
   int b=int(F.w/100.); vWood=mix(uBark[b*2].rgb,uBark[b*2+1].rgb,.35)*(b==2?.55:.9); if(b==3) vWood=vec3(.26,.14,.075);
   if(kd==4){ vLo=mix(vLo,vHi,.5); vHi=mix(vec3(.80,.74,.73),vLo,smoothstep(.15,.6,uFall)); }
@@ -62,7 +62,7 @@ void main(){ vec4 F=uFace[int(iF.z+.5)]; float s=iT.w; vec3 C=iT.xyz+vec3(0.,F.y
   float k=exp(-d*uFog*exp(-max(P.y,0.)*.012)); vec3 z0=haze(vec3(0),C); float z=haze(vec3(1),C).g-z0.g; vAdd=vec4(mix(hzn(-E),uVoid,.35)*(1.-k)*z+z0,k*z);      // the haze of the houses and the forest, the same for the whole tree
 #endif
 }`;
-const FAR_F = HEAD + TONE + `precision highp sampler2DArray; uniform sampler2DArray uFarA, uFarB; in vec2 vU; flat in vec3 vLayer, vLo, vHi, vWood, vSunL, vThru; flat in vec4 vKd; out vec4 o;
+const FAR_F = HEAD + TONE + PLANT + `precision highp sampler2DArray; uniform sampler2DArray uFarA, uFarB; in vec2 vU; flat in vec3 vLayer, vLo, vHi, vWood, vSunL, vThru; flat in vec4 vKd; out vec4 o;
 #ifndef SHADE
 uniform vec3 uSunCol; in vec4 vAdd; flat in vec3 vFoot; in vec3 vLamp; in float vSh, vLow, vTall; flat in vec4 vSky; flat in vec3 vBack, vS0, vS1;
 #endif
@@ -71,7 +71,7 @@ void main(){
   vec4 A=texture(uFarA,vec3(vU,vLayer.x+step(.5,vLayer.z))); float L=A.b*mix(1.,1.-smoothstep(.2,.7,uBare),vKd.x); if(L+A.a*(1.-L)<.42) discard; o=vec4(1);
 #else
   vec4 A=mix(texture(uFarA,vec3(vU,vLayer.x),-.6),texture(uFarA,vec3(vU,vLayer.y),-.6),vLayer.z); float L=A.b, id=A.r/max(L,.004);
-  if(uBare>.002&&vKd.x>.5){ float q=vKd.w>.5?.5:id; L*=1.-smoothstep(q-.25,q+.25,uBare*1.5-.25); }
+  if(uBare>.002&&vKd.x>.5){ float q=int(vKd.w+.5)==4?.5:id; L*=1.-smoothstep(q-.25,q+.25,uBare*1.5-.25); }
   float W=min(A.a*1.25,1.)*(1.-L), al=L+W;
 #ifdef MIRROR
   if(al<.45) discard; al=1.;
@@ -79,7 +79,11 @@ void main(){
   al=clamp((al-.10)*1.55,0.,1.)*vKd.z; if(al<.06) discard;
 #endif
   vec4 B=mix(texture(uFarB,vec3(vU,vLayer.x),-.6),texture(uFarB,vec3(vU,vLayer.y),-.6),vLayer.z); float i=1./max(A.b,.004), lf=L/max(L+W,.004), ao=mix(.8,B.a*i,lf); vec2 r=(vU-.5)*vec2(2.4,2.); vec3 Nb=vec3(r,sqrt(max(1.-dot(r,r),.04))), N=normalize(mix(Nb,B.rgb*i*2.-1.,step(.02,L)*lf));
-  float solid=smoothstep(.7,1.,A.a)*(1.-lf); vec3 c=mix(vWood*mix(vec3(.30,.32,.38),vec3(.62,.66,.72),solid),mix(vLo,vHi,id)*crown(vTall,N.y)*clamp((A.g*i*2.-.8)*1.35+.8,.1,2.),lf); float tr=vKd.y*lf, sn=0.;
+  float solid=smoothstep(.7,1.,A.a)*(1.-lf); vec3 wd=vWood*mix(vec3(.30,.32,.38),vec3(.62,.66,.72),solid), lc=mix(vLo,vHi,id)*crown(vTall,N.y)*clamp((A.g*i*2.-.8)*1.35+.8,.1,2.);
+#ifdef PAINT
+  { THING(T_BARK) DYE(wd) int kd=int(vKd.w+.5); THING(PLANT(kd)) FADES DYE(lc) if(lf<.5) gThing=T_BARK; }
+#endif
+  vec3 c=mix(wd,lc,lf); float tr=vKd.y*lf, sn=0.;
   if(uSnow>.002){ sn=uSnow*mix(mix(.58,.12,solid),smoothstep(.0,.85,N.y*.75+(A.g*i-.5)*1.1+.12)*.66,lf); c=mix(c,SNOW*mix(.80,1.,ao),sn); tr*=1.-.8*sn; }
   float side=dot(N,vSunL), nl=mix((length(vSunL.xz)+vSunL.z)*.42+.1*vSunL.y,side,lf), own=smoothstep(-.30,.55,side+(ao-.55)*1.1);       // own: the crown throws a shadow on itself: on the side away from the sun and in its gaps
   own=mix(mix(.04+.40*own,.66,solid),own,lf); float vis=clamp(vSky.x+dot(vSky.yzw,N),0.,1.); vis=mix(vis,max(vis,.5+.3*N.y),tr*.45);

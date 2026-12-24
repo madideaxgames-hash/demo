@@ -1,6 +1,6 @@
 // The furniture: 72 pieces at three levels of detail. Returns { pack, list, size, slots, lamps, info, paint, geo, material, depth, plain, plainDepth, glsl, check }.
 // In the studio it is a showroom: studio.html?part=furniture&group=living or &piece=sofa_3 or nothing for all; &lod=0|1|2 the level.
-import { materials, VERTEX, FRAGMENT, SURFACE } from './look.js?v=b388887a';
+import { materials, VERTEX, FRAGMENT, SURFACE } from './look.js?v=8f9bd671';
 
 // the files this part asks for at the start; the page fetches those of all parts side by side ('*': a picture)
 export const files = () => ['assets/furniture.json', 'assets/furniture.bin', 'furniture_list.json'];

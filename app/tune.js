@@ -1,47 +1,62 @@
 // The panel of the light and the colours (tune.html). The city beside it is the site itself in a frame; the panel only hands it settings (core.tune) and turns its clock. Nothing here changes the site for others:
 // a variant is a text in a link (engine/knobs.js), a set with a name lies in the user's table (or, without its key, in this browser), and the usual light of the site is projects/<project>/look.json.
-import './words_tune.js?v=b388887a';
-import { KNOBS, SETS, TIMES, clean, pack, unpack, usual } from '../engine/knobs.js?v=b388887a';
-import { lang, locale, onLang, page, setLang, t } from '../engine/lang.js?v=b388887a';
+import './words_tune.js?v=8f9bd671';
+import { KNOBS, SETS, TIMES, clean, pack, unpack, usual } from '../engine/knobs.js?v=8f9bd671';
+import { GROUPS, PARTS, THINGS, partsOf, usualOf } from '../engine/things.js?v=8f9bd671';
+import { lang, locale, onLang, page, setLang, t } from '../engine/lang.js?v=8f9bd671';
 const NAMES = ['summer', 'autumn', 'winter'];       // as in engine/season.js, which would bring all of three.js along
 
 const $ = id => document.getElementById(id), el = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; }, icon = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 18 18'); p.setAttribute('d', d); s.append(p); return s; };
 const keep = { get(k) { try { return localStorage.getItem(k); } catch { return this[k] ?? null; } }, set(k, v) { this[k] = v; try { localStorage.setItem(k, v); } catch { /* only for this time */ } } }, WORK = 'aphelion-arch-look', LOCAL = 'aphelion-arch-looks', KEY = 'aphelion-arch-stats-key';
 const PROJECT = document.querySelector('meta[name=project]')?.content ?? 'aphelion', Q = new URLSearchParams(location.search), frame = $('city');
 const base = await fetch(new URL(`../projects/${PROJECT}/look.json`, import.meta.url)).then(r => r.json()).then(q => unpack(q.look)).catch(() => ({}));
-let now = unpack(Q.has('look') ? Q.get('look') : keep.get(WORK) ?? pack(base)), at = 0, before = false, core = null, city = null, goal = -1;
+let now = unpack(Q.has('look') ? Q.get('look') : keep.get(WORK) ?? pack(base)), at = 0, before = false, core = null, city = null, goal = -1, page_ = 'light', thing = null;        // page_: the light or the things; thing: the one that is chosen
 const past = [pack(now)], future = [], value = (k, i = at, s = now) => s[TIMES[i]]?.[k] ?? usual(k);
 
 // ------------------------------------------------------------------ the knobs
 const hex = v => '#' + v.toString(16).padStart(6, '0'), UNIT = { '%': '%', '°': '°' }, END = 1000, SNAP = 26;
-// the usual value stands in the middle of the rail, however far the ends are
-const toRail = (k, v) => { const [, lo, mid, hi] = KNOBS[k]; return v > mid ? (v - mid) / (hi - mid) * END : v < mid ? (v - mid) / (mid - lo) * END : 0; }, fromRail = (k, x) => { const [, lo, mid, hi] = KNOBS[k]; return Math.round(Math.abs(x) < SNAP ? mid : x > 0 ? mid + x / END * (hi - mid) : mid + x / END * (mid - lo)); };
+// the usual value stands in the middle of the rail, however far the ends are. q: a line of KNOBS or PARTS
+const toRail = ([, lo, mid, hi], v) => { return v > mid ? (v - mid) / (hi - mid) * END : v < mid ? (v - mid) / (mid - lo) * END : 0; }, fromRail = ([, lo, mid, hi], x) => { return Math.round(Math.abs(x) < SNAP ? mid : x > 0 ? mid + x / END * (hi - mid) : mid + x / END * (mid - lo)); };
+// one knob. id: for its label, q: its limits, get, usualIs: its value now and the one every visitor sees, set: a new value; row: what stands on the page, show(): its state
+function knob(id, q, get, usualIs, set) {
+  const [, lo, mid, hi, kind] = q, label = el('label', { htmlFor: id }), back = el('button', { type: 'button', className: 'reset', onclick: () => { set(usualIs()); done(); } }, icon('M3.500 3.500v4h4M3.900 7.200A5.800 5.800 0 1 1 3.200 10')), row = el('div', { className: 'knob' }, label), r = { row, label, back };
+  if (kind === '#') { r.pick = el('input', { type: 'color', id, oninput: () => set(parseInt(r.pick.value.slice(1), 16)), onchange: () => done() }); r.hex = el('span', { className: 'hex' }); row.append(r.pick, r.hex, back); }
+  else {
+    r.rail = el('input', { type: 'range', id, min: lo < mid ? -END : 0, max: hi > mid ? END : 0, step: 'any', oninput: () => set(fromRail(q, +r.rail.value)), onchange: () => done() });
+    r.rail.onkeydown = e => { const s = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key]; if (!s) return; e.preventDefault(); set(get() + s); done(); };
+    r.num = el('input', { type: 'number', min: lo, max: hi, step: 1, onchange: () => { if (r.num.value !== '') set(+r.num.value); done(); }, onfocus: () => r.num.select() }); row.append(r.rail, el('span', { className: 'num' }, r.num, el('span', { textContent: UNIT[kind] ?? '' })), back); }
+  r.show = () => {
+    const v = get(), other = v !== usualIs(); row.classList.toggle('changed', other); if (r.pick) { r.pick.value = hex(v); r.hex.textContent = v === 0xffffff || mid === null && !other ? '' : hex(v); return; }
+    const x = toRail(q, v), low = +r.rail.min, p = z => `${((z - low) / (+r.rail.max - low) * 100).toFixed(1)}%`; if (Math.abs(+r.rail.value - x) > .01 && fromRail(q, +r.rail.value) !== v || document.activeElement !== r.rail) r.rail.value = x; r.rail.style.setProperty('--a', p(Math.min(x, 0))); r.rail.style.setProperty('--b', p(Math.max(x, 0))); r.rail.setAttribute('aria-valuetext', `${v}${UNIT[kind] ?? ''}`); if (document.activeElement !== r.num || +r.num.value !== v) r.num.value = v; };
+  r.name = n => { label.textContent = n; back.title = t('back'); back.setAttribute('aria-label', `${n}: ${t('back')}`); r.num?.setAttribute('aria-label', n); }; return r; }
 const rows = {}, groups = [];
 for (const [name, list] of SETS) {
   const box = el('div', { className: 'rows' }), title = el('span'), note = el('small'), many = el('b'), d = el('details', { open: true }, el('summary', {}, title, note, many), box); $('sets').append(d); groups.push({ name, list, d, title, note, many });
-  for (const k of list) {
-    const [, lo, mid, hi, kind] = KNOBS[k], label = el('label', { htmlFor: 'k-' + k }), back = el('button', { type: 'button', className: 'reset', onclick: () => { put(k, common(k)); done(); } }, icon('M3.500 3.500v4h4M3.900 7.200A5.800 5.800 0 1 1 3.200 10')), row = el('div', { className: 'knob' }, label), r = rows[k] = { row, label, back };
-    if (kind === '#') { r.pick = el('input', { type: 'color', id: 'k-' + k, oninput: () => put(k, parseInt(r.pick.value.slice(1), 16)), onchange: () => done() }); r.hex = el('span', { className: 'hex' }); row.append(r.pick, r.hex, back); }
-    else {
-      r.rail = el('input', { type: 'range', id: 'k-' + k, min: lo < mid ? -END : 0, max: hi > mid ? END : 0, step: 'any', oninput: () => put(k, fromRail(k, +r.rail.value)), onchange: () => done() });
-      r.rail.onkeydown = e => { const s = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key]; if (!s) return; e.preventDefault(); put(k, value(k) + s); done(); };
-      r.num = el('input', { type: 'number', min: lo, max: hi, step: 1, onchange: () => { if (r.num.value !== '') put(k, +r.num.value); done(); }, onfocus: () => r.num.select() }); row.append(r.rail, el('span', { className: 'num' }, r.num, el('span', { textContent: UNIT[kind] ?? '' })), back);
-    }
-    box.append(row);
-  }
+  for (const k of list) { rows[k] = knob('k-' + k, KNOBS[k], () => value(k), () => common(k), v => put(k, v)); box.append(rows[k].row); }
 }
 // where a knob goes back to: the light every visitor sees
 const common = (k, i = at) => value(k, i, base);
 const times = TIMES.map((n, i) => { const b = el('button', { type: 'button', onclick: () => go(i) }); b.setAttribute('role', 'radio'); $('times').append(b); return b; });
 
+// ------------------------------------------------------------------ the things: one is chosen by a click in the city or in the list, its knobs hold for every hour of the day
+const of = (n, p, s = now) => s.things?.[n]?.[p] ?? usualOf(n, p), changed = n => partsOf(n).some(p => of(n, p) !== of(n, p, base)), chips = {}; let own = [], unseen = false, spot = null;       // spot: the last click in the city and what it has met
+function putThing(p, v) { before = false; const s = structuredClone(now); ((s.things ??= {})[thing] ??= {})[p] = v; now = clean(s); $('linkBox').hidden = true; send(); show(); }
+const shelves = GROUPS.map(([name, list]) => { const box = el('div', { className: 'chips' }), title = el('span'), many = el('b'), d = el('details', {}, el('summary', {}, title, el('small'), many), box); $('shelves').append(d); for (const n of list) box.append(chips[n] = el('button', { type: 'button', className: 'chip', onclick: () => choose(n) })); return { name, list, title, many }; });
+function choose(n, clicked) {
+  if (!clicked) spot = null; thing = n; before = false; own = n ? partsOf(n).map(p => { const r = knob('o-' + p, PARTS[p], () => of(n, p), () => of(n, p, base), v => putThing(p, v)); r.name(t('p.' + p)); return r; }) : []; $('own').replaceChildren(...own.map(r => r.row)); unseen = false;
+  if (n && core?.things) { core.things.show(n); unseen = !core.things.sees(n); } if (n) $('knobs').scrollTop = 0; send(); show(); }
+// a click in the city. A second one at the same place takes what stands behind the first thing
+function take1(e) { const m = core.cam.matrixWorld.elements.map(x => x.toFixed(2)).join(), again = spot?.q.through && spot.m === m && Math.hypot(e.clientX - spot.x, e.clientY - spot.y) < 6, skip = again ? [...spot.skip, spot.q.name] : []; let q = core.things.at(e.clientX, e.clientY, skip); if (!q && skip.length) { skip.length = 0; q = core.things.at(e.clientX, e.clientY); } spot = q ? { m, x: e.clientX, y: e.clientY, q, skip } : null; if (q) choose(q.name, true); else { choose(null); $('ask').textContent = t('nothing'); } }
+function turnTo(p) { page_ = p; const on = p === 'things'; $('tabLight').setAttribute('aria-selected', !on); $('tabThings').setAttribute('aria-selected', on); for (const n of ['sets', 'allRow', 'resetTime']) $(n).hidden = on; $('things').hidden = $('sameNote').hidden = !on; $('knobs').scrollTop = 0; spot = null; if (core) { core.takes = on ? take1 : null; core.renderer.domElement.style.cursor = on ? 'crosshair' : ''; } show(); }
+$('tabLight').onclick = () => turnTo('light'); $('tabThings').onclick = () => turnTo('things'); $('tabs').onkeydown = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { turnTo(page_ === 'light' ? 'things' : 'light'); $(page_ === 'light' ? 'tabLight' : 'tabThings').focus(); } };
+$('flash').onclick = () => { if (!thing || !core?.things) return; core.things.show(thing); unseen = !core.things.sees(thing); show(); }; $('resetThing').onclick = () => { const s = structuredClone(now); s.things ??= {}; s.things[thing] = structuredClone(base.things?.[thing] ?? {}); take(s); };
+
 const same = (a, b) => pack(a) === pack(b), differs = i => Object.keys(KNOBS).some(k => value(k, i) !== common(k, i));
 function show() {
-  for (const [k, r] of Object.entries(rows)) {
-    const v = value(k), u = common(k); r.row.classList.toggle('changed', v !== u);
-    if (r.pick) { r.pick.value = hex(v); r.hex.textContent = v === 0xffffff ? '' : hex(v); continue; }
-    const x = toRail(k, v), lo = +r.rail.min, p = q => `${((q - lo) / (+r.rail.max - lo) * 100).toFixed(1)}%`; if (Math.abs(+r.rail.value - x) > .01 && fromRail(k, +r.rail.value) !== v || document.activeElement !== r.rail) r.rail.value = x; r.rail.style.setProperty('--a', p(Math.min(x, 0))); r.rail.style.setProperty('--b', p(Math.max(x, 0))); r.rail.setAttribute('aria-valuetext', `${v}${UNIT[KNOBS[k][4]] ?? ''}`); if (document.activeElement !== r.num || +r.num.value !== v) r.num.value = v;
-  }
+  for (const r of Object.values(rows)) r.show();
   for (const g of groups) { const n = g.list.filter(k => value(k) !== common(k)).length; g.many.textContent = n || ''; const off = g.name === 'lights' && at === 0; g.d.classList.toggle('off', off); g.note.textContent = off ? t('notLit') : ''; }
+  for (const r of own) r.show(); $('chosen').hidden = !thing; $('flash').textContent = thing ? t('o.' + thing) : ''; $('ask').textContent = !thing ? t('pickOne') : unseen ? t('unseen') : spot?.q.through ? t('behind') : ''; $('resetThing').disabled = !thing || !changed(thing);
+  for (const g of shelves) { const n = g.list.filter(changed).length; g.many.textContent = n || ''; for (const k of g.list) { chips[k].replaceChildren(t('o.' + k), ...(changed(k) ? [el('i')] : [])); chips[k].setAttribute('aria-pressed', k === thing); } }
   times.forEach((b, i) => { b.replaceChildren(t(TIMES[i]), ...(differs(i) ? [el('i')] : [])); b.setAttribute('aria-checked', i === at); b.tabIndex = i === at ? 0 : -1; });
   $('undo').disabled = past.length < 2; $('redo').disabled = !future.length; $('resetTime').disabled = !differs(at); $('resetTime').textContent = t('resetTime', { t: t(TIMES[at]).toLocaleLowerCase(lang()) }); $('resetAll').disabled = same(now, base); $('compare').disabled = same(now, base) && !before; $('compare').textContent = t('before'); $('compare').setAttribute('aria-pressed', before);
   for (const li of $('list').children) li.classList.toggle('on', li.dataset.look === pack(now));
@@ -64,7 +79,7 @@ function go(i) { at = goal = i; city?.go(i); show(); }
 frame.src = './index.html?tune' + ['q', 'dpr', 'test', 'lang'].filter(k => Q.has(k)).map(k => `&${k}=${Q.get(k)}`).join('');
 setInterval(() => {
   const w = frame.contentWindow?.NSC; if (!w) return;
-  if (w !== city) { city = w; core = w.core; send(); if (goal >= 0) w.go(goal); frame.contentWindow.addEventListener('keydown', keys); if (Q.has('t')) w.time(+Q.get('t')); if (NAMES.indexOf(Q.get('season')) > 0) w.turn(NAMES.indexOf(Q.get('season')), true); if (Q.has('rain')) w.rain(true, true); }
+  if (w !== city) { city = w; core = w.core; send(); turnTo(page_); if (goal >= 0) w.go(goal); frame.contentWindow.addEventListener('keydown', keys); if (Q.has('t')) w.time(+Q.get('t')); if (NAMES.indexOf(Q.get('season')) > 0) w.turn(NAMES.indexOf(Q.get('season')), true); if (Q.has('rain')) w.rain(true, true); }
   const s = core.tuned.share, i = s.indexOf(Math.max(...s)); if (i === goal || !w.gliding) goal = -1; if (goal < 0 && i !== at) { at = i; show(); } }, 200);
 addEventListener('storage', e => { if (e.key === 'aphelion-lang' && e.newValue) setLang(e.newValue); });       // the language is chosen in the city
 
@@ -94,12 +109,12 @@ function list() {
 async function share(s) { try { await navigator.clipboard.writeText(link(s.look)); say('copied'); } catch { const x = $('linkBox'); x.hidden = false; x.value = link(s.look); x.focus(); x.select(); } }
 async function drop(s) { say(); if (s.local) local.list = local.list.filter(x => x.name !== s.name); else { const r = await ask({ drop: s.name }); if (r) sets = r; } list(); }
 $('keep').onsubmit = async e => {
-  e.preventDefault(); const name = $('name').value.trim().replace(/^[=+\-@\s]+/, '').slice(0, 60); if (!name) { say('giveName'); $('name').focus(); return; } const b = $('save'), look = pack(now), here = () => { local.list = [{ time: Date.now(), name, look }, ...local.list.filter(x => x.name !== name)]; };
+  e.preventDefault(); if (pack(now).length > 3000) { say('tooMany'); return; } const name = $('name').value.trim().replace(/^[=+\-@\s]+/, '').slice(0, 60); if (!name) { say('giveName'); $('name').focus(); return; } const b = $('save'), look = pack(now), here = () => { local.list = [{ time: Date.now(), name, look }, ...local.list.filter(x => x.name !== name)]; };
   b.disabled = true; say('saving'); const quiet = words, r = where === 'table' || away && keep.get(KEY) || home ? await ask({ save: name, look }) : null; if (r) { sets = r; local.list = local.list.filter(x => x.name !== name); say('saved', { n: name }); } else { here(); if (words === quiet) say('saved', { n: name }); } b.disabled = false; list(); };
 $('door').onsubmit = async e => { e.preventDefault(); const k = bareKey($('key').value), b = $('enter'); if (!k) { $('key').focus(); return; } keep.set(KEY, k); b.disabled = true; say('loading'); const r = await ask(); b.disabled = false; if (r) { sets = r; say(); $('key').value = ''; } list(); };
 
-const text = () => { page(); document.title = `${t('tuneTitle')} · Aphelion`; for (const [k, r] of Object.entries(rows)) { r.label.textContent = t(k); r.back.title = t('back'); r.back.setAttribute('aria-label', `${t(k)}: ${t('back')}`); r.num?.setAttribute('aria-label', t(k)); } for (const g of groups) g.title.textContent = t('k.' + g.name); if (words) $('say').textContent = t(...words); };
+const text = () => { page(); document.title = `${t('tuneTitle')} · Aphelion`; for (const [k, r] of Object.entries(rows)) r.name(t(k)); if (thing) partsOf(thing).forEach((p, i) => own[i].name(t('p.' + p))); for (const g of shelves) g.title.textContent = t('g.' + g.name); for (const g of groups) g.title.textContent = t('k.' + g.name); if (words) $('say').textContent = t(...words); };
 onLang(() => { text(); list(); }); text(); list(); show();
 if (matchMedia('(max-width: 900px) and (orientation: portrait)').matches) groups.forEach((g, i) => { g.d.open = i === 0; });
 { const r = await ask(); if (r) { sets = r; if (words?.[0] === 'none') say(); list(); } }
-window.PANEL = { get now() { return now; }, get at() { return at; }, get sets() { return sets; }, put, done, take, go, undo, redo, get core() { return core; } };
+window.PANEL = { get now() { return now; }, get at() { return at; }, get sets() { return sets; }, put, done, take, go, undo, redo, turnTo, choose, putThing, get thing() { return thing; }, get core() { return core; } };

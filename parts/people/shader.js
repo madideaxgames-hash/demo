@@ -1,5 +1,5 @@
 // How people are drawn: the bones come from a table (motion.js), the colours of the clothes from the copy; the face, cloth, hair and folds are small pictures (paint.js) laid over the standing figure, seams and buttons are lines worked out from its measures.
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=b388887a';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=8f9bd671';
 
 // a copy: iA place, turn; iB row and moment of the movement, row and moment of a second one; iC how much of the second, size, seed, how much of the person is there; iD, iE colours, each packed into one number
 export const STRIDE = 20, ROWS = [['iA', 4, 0], ['iB', 4, 4], ['iC', 4, 8], ['iD', 4, 12], ['iE', 4, 16]];
@@ -53,7 +53,7 @@ vec3 skinOf(vec3 c, float sd, inout float r, inout float sp){
       r=mix(r,.16,open*front); sp=mix(sp,.9,open*front); c=mix(c,mix(vH*.4,vec3(.012,.009,.008),.7),m.y*front*(uSex<.5?.95:.72)); } }
   return mix(c,vH*.8+c*.25,beard); }
 
-void main(){ if(vI.y<.999&&h1(floor(gl_FragCoord.xy))>vI.y) discard; vec3 N=normalize(vN), c=vC, e=vec3(0.); bool back=!gl_FrontFacing; if(back) N=-N; float r=.88, sp=.12, tr=0., sd=vI.x, ao=vO, up=0.; G=vec3(0.);
+void main(){ if(vI.y<.999&&h1(floor(gl_FragCoord.xy))>vI.y) discard; THING(T_PEOPLE) vec3 N=normalize(vN), c=vC, e=vec3(0.); if(vK==2||vK==3||vK==5||vK==6){ DYE(c) } bool back=!gl_FrontFacing; if(back) N=-N; float r=.88, sp=.12, tr=0., sd=vI.x, ao=vO, up=0.; G=vec3(0.);
   px=length(fwidth(vP)); ip=1./px; lp=log2(px)+7.; float near=(1.-smoothstep(.006,.020,px))*smoothstep(3.,1.5,px/(length(fwidth(vL))+1e-6)), az=abs(vL.z); bool side=abs(vM.z)>abs(vM.x);
   if(vK==0){ r=.56; sp=.28; tr=.06; c=skinOf(c,sd,r,sp); }
   else if(vK==1){ // hair: strands run down from the crown, the light breaks on them

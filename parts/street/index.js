@@ -1,14 +1,14 @@
 // The part "street": everything outside the complex: ground, roads, the avenue, lamps, signals, houses, the lake, the surroundings up to the haze.
 // Data: street.py -> assets/street.json, .bin. Heights: carriageways 0, walks and lawns 0.12, the lake -0.55.
-import { GROUND_V, GROUND_F, WATER_F } from './look.js?v=b388887a';
-import { BULB_V, BULB_F } from './look.js?v=b388887a';
-import { HOUSE_V, HOUSE_F, CLEAR_F } from './houses.js?v=b388887a';
-import { buildRing } from './ring.js?v=b388887a';
-import { goods } from './goods.js?v=b388887a';
-import { SHOP_F } from './shops.js?v=b388887a';
-import { standIns } from './standin.js?v=b388887a';
-import { HEAD } from '../../engine/glsl.js?v=b388887a';
-import { SHINES } from './night.js?v=b388887a';
+import { GROUND_V, GROUND_F, WATER_F } from './look.js?v=8f9bd671';
+import { BULB_V, BULB_F } from './look.js?v=8f9bd671';
+import { HOUSE_V, HOUSE_F, CLEAR_F } from './houses.js?v=8f9bd671';
+import { buildRing } from './ring.js?v=8f9bd671';
+import { goods } from './goods.js?v=8f9bd671';
+import { SHOP_F } from './shops.js?v=8f9bd671';
+import { standIns } from './standin.js?v=8f9bd671';
+import { HEAD } from '../../engine/glsl.js?v=8f9bd671';
+import { SHINES } from './night.js?v=8f9bd671';
 const v = x => ({ value: x });
 
 // the box of what the mirror of the water shows of a box: the same one upside down below the water

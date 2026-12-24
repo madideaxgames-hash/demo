@@ -1,6 +1,6 @@
 // The built things of the yard (yard.py): floors, planters, benches, steps, the deck, the pool, railings. One material paints them all, the vertex says with what.
-import { HEAD, LIGHT, WATER } from '../../engine/glsl.js?v=b388887a';
-import { SURFACES, DEPTH } from '../../engine/solid.js?v=b388887a';
+import { HEAD, LIGHT, WATER } from '../../engine/glsl.js?v=8f9bd671';
+import { SURFACES, DEPTH } from '../../engine/solid.js?v=8f9bd671';
 
 // models stand in the frame of the site: x = u, z = v; uSite: cos, sin of its turn
 const V = HEAD + `uniform vec2 uSite; in vec3 position; in vec4 aN, aC; out vec3 vP, vN, vL, vM; out vec4 vC; flat out int vK;
@@ -39,10 +39,10 @@ vec3 paved(int k, vec3 c, vec2 q, float px, inout float r, inout float sp, out f
   return c; }`;
 
 const F = HEAD + LIGHT + SURFACES + `in vec3 vP, vN, vL, vM; in vec4 vC; flat in int vK; out vec4 o;` + FLOOR + `
-void main(){ vec3 V=normalize(cameraPosition-vP), N=normalize(vN), M=normalize(vM); if(dot(N,V)<0.&&vK<40){ N=-N; M=-M; } vec3 a=abs(M); vec2 q=a.y>.6?vL.xz:a.x>a.z?vL.zy:vL.xy; vec2 dq=fwidth(q); float px=max(length(dFdx(vP)),length(dFdy(vP))), up=smoothstep(.6,.9,N.y), hard=1.;
+void main(){ THING(vK==9?-1:vK<40?T_PLANTER:vK==42?T_SHRUB:vK==43?T_LAWN:vK==44||vK==45||vK>50?T_BOARDS:vK==46||vK==50?T_GRAVEL:T_YARD) vec3 V=normalize(cameraPosition-vP), N=normalize(vN), M=normalize(vM); if(dot(N,V)<0.&&vK<40){ N=-N; M=-M; } vec3 a=abs(M); vec2 q=a.y>.6?vL.xz:a.x>a.z?vL.zy:vL.xy; vec2 dq=fwidth(q); float px=max(length(dFdx(vP)),length(dFdy(vP))), up=smoothstep(.6,.9,N.y), hard=1.;
   vec3 s=soft(vL+M*.14*(1.-up)), c=vC.rgb; float ao=vC.a*mix(mix(1.,s.r,.35),s.r,up); Surf S;
-  if(vK<40){ S=made(vK,c,ao,vP,vL,M,N,.37,px); if(vK==9){ S.emi*=.62; S.alb*=.6; } }
-  else { float r=.7, sp=.3; c=paved(vK,c,q,max(dq.x,dq.y)*.75+.25*px,r,sp,hard); S=Surf(c,N,r,sp,ao,0.,vec3(0)); }
+  if(vK<40){ S=made(vK,c,ao,vP,vL*SIZE,M,N,.37,px*SIZE); DYE(S.alb) GLOSS(S.rough,S.spec) if(vK==9){ S.emi*=.62; S.alb*=.6; } }
+  else { float r=.7, sp=.3; c=paved(vK,c,q*SIZE,(max(dq.x,dq.y)*.75+.25*px)*SIZE,r,sp,hard); DYE(c) GLOSS(r,sp) S=Surf(c,N,r,sp,ao,0.,vec3(0)); }
   if(uLampOn>.002&&vK!=9){ float g=s.b*s.b; S.emi+=S.alb*vec3(1.,.56,.24)*uOwn*g*uLampOn*mix(1.5*exp(-max(vL.y-(vL.y>3.?6.:.12),0.)*1.4),3.1,up); }
   bool roof=vL.y>3.; float px2=max(px,.001);
   if(vK>=40&&up>.5){ if(!roof) s.g*=mix(1.,.25,smoothstep(-16.4,-14.,vL.z+1.8*(fbm3(vL.xz*.7)-.5)));      // where the pavement of the town begins nobody has swept so well
@@ -57,20 +57,21 @@ void main(){ vec3 V=normalize(cameraPosition-vP), N=normalize(vN), M=normalize(v
 
 // kind 0: the pool, 1: a thin film of water over dark stone with rings
 const WATER_F = HEAD + LIGHT + WATER + `uniform vec2 uSite; uniform vec4 uPoolAt; in vec3 vP, vN, vL, vM; in vec4 vC; flat in int vK; out vec4 o;
-void main(){ vec3 V=normalize(cameraPosition-vP); float px=max(length(dFdx(vP)),length(dFdy(vP))); vec3 w; vec4 ax=vec4(uSite,-uSite.y,uSite.x);
+void main(){ THING(T_POOL) vec3 V=normalize(cameraPosition-vP); float px=max(length(dFdx(vP)),length(dFdy(vP))); vec3 w; vec4 ax=vec4(uSite,-uSite.y,uSite.x);
   if(vK==0) w=pool(vL.xz-uPoolAt.xy,uPoolAt.zw,vP,ax);
   else { vec2 g=.012*vec2(cos(vL.x*3.1+vL.z*1.7+uTime*1.1),cos(vL.z*3.7-vL.x*1.9+uTime*1.3))+.022*(vec2(vn(vL.xz*4.+vec2(uTime*.7,0.)),vn(vL.xz*4.+vec2(9.,-uTime*.6)))-.5)*(1.-smoothstep(.02,.15,px))+drops(vP.xz,px)*.6;
     for(int i=0;i<3;i++){ vec2 d=vL.xz-vec2(-60.6+2.4*float(i),-17.25); float r=length(d); g+=d/max(r,.05)*sin(r*26.-uTime*7.)*.10*exp(-r*2.6)*(1.-uSnow)*(1.-smoothstep(.02,.10,px)); }
     vec3 N=normalize(vec3(-g.x,1.,-g.y)), R=reflect(-V,N); R.y=abs(R.y); vec3 m=skyCol(R); if(uReflOn>.5&&uRain<2.){ vec4 u=uReflMat*vec4(vP+R*26.,1.); vec2 e=u.xy/u.w; if(u.w>0.&&all(greaterThan(e,vec2(.003)))&&all(lessThan(e,vec2(.997)))) m=min(textureLod(uRefl,e,0.).rgb,vec3(30.)); }
     float f=.045+.955*pow(1.-max(dot(N,V),0.),5.); vec3 b=lit(vP,Surf(vec3(.050,.055,.055)*(.8+.4*vn(vL.xz*7.)),vec3(0,1,0),.5,.0,1.,0.,vec3(0))); w=mix(b,m,clamp(f*1.7,0.,.95)); }
+  DYE(w)
   if(uSnow>.002){ float n=fbm(vP.xz*.6+3.), k=smoothstep(.38,.52,n); vec3 ice=mix(vec3(.20,.33,.38),SNOW,k); gSnow=0.; w=mix(w,lit(vP,Surf(ice,vec3(0,1,0),.4,.3,1.,0.,vec3(.30,.60,.75)*uLampOn*.35*(1.-k)*(vK==0?1.:0.))),smoothstep(.25,.7,uSnow)); }
   o=vec4(w,1.); }`;
 
 // kind 0: thin cables, 1: glass. Both are only a coverage, so nothing flickers far away
 const PANE_F = HEAD + LIGHT + `in vec3 vP, vN, vL, vM; in vec4 vC; flat in int vK; in vec2 vU; out vec4 o;
 void main(){ vec3 V=normalize(cameraPosition-vP), N=normalize(vN); if(dot(N,V)<0.) N=-N; gSnow=0.;
-  if(vK==0){ float s=.112, y=vU.y/s, w=fwidth(vU.y), r=.0036, d=abs(fract(y)-.5)*s, R=max(r,w*.55), a=(1.-smoothstep(R*.6,R*1.25,d))*r/R*1.15; a=mix(a,2.*r/s*1.2,smoothstep(s*.25,s*.6,w)); if(a<.01) discard; o=vec4(lit(vP,Surf(vec3(.34,.32,.30),N,.5,.6,1.,0.,vec3(0))),a); return; }
-  vec3 R=reflect(-V,N); float f=.05+.95*pow(1.-max(dot(N,V),0.),5.); vec3 c=skyCol(R); if(uLampOn>.002) c+=lampLight(vP,N,V,Surf(vec3(.05),N,.2,.6,1.,.6,vec3(0))); o=vec4(mix(c,vec3(.10,.14,.13)*c,.15),clamp(f*.9+.06,0.,.9)); }`;
+  THING(vK==0?T_FRAME:T_RAIL) if(vK==0){ float s=.112, y=vU.y/s, w=fwidth(vU.y), r=.0036, d=abs(fract(y)-.5)*s, R=max(r,w*.55), a=(1.-smoothstep(R*.6,R*1.25,d))*r/R*1.15; a=mix(a,2.*r/s*1.2,smoothstep(s*.25,s*.6,w)); if(a<.01) discard; vec3 c=vec3(.34,.32,.30); DYE(c) o=vec4(lit(vP,Surf(c,N,.5,.6,1.,0.,vec3(0))),a); return; }
+  vec3 R=reflect(-V,N); float f=MIRR(.05+.95*pow(1.-max(dot(N,V),0.),5.)); vec3 c=skyCol(R)*HUE*BRIGHT; if(uLampOn>.002) c+=lampLight(vP,N,V,Surf(vec3(.05),N,.2,.6,1.,.6,vec3(0))); o=vec4(mix(c,vec3(.10,.14,.13)*c,.15),clamp(f*.9+.06,0.,.9)); }`;
 
 export async function makeYard(core, picture, tiles, KINDS) {
   const { T, mk, lite, add, main, refl, ground, shSt, site } = core, v = x => ({ value: x }), pack = await core.load('green_yard'), k4 = (n, i) => new T.Vector4(...KINDS.find(k => k.name === n).v[i]);

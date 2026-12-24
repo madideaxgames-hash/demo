@@ -1,8 +1,8 @@
 // Everything that grows. A plant is one list of pieces (leaf cards, blades, branches) with a rank 0..1; the further away a copy stands, the shorter the first part
 // of the list that is drawn, and the pieces that stay get larger in the same measure (uPl, keep in the shader). So there are no levels that could jump:
 // the lists of triangles below (levels) only leave out what the shader has already shrunk to nothing.
-import * as T from '../../vendor/three.module.js?v=b388887a';
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=b388887a';
+import * as T from '../../vendor/three.module.js?v=8f9bd671';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=8f9bd671';
 
 const { sin, cos, PI, max, min, hypot, round, sqrt, floor, abs, exp } = Math, mix = (a, b, t) => a + (b - a) * t, sat = x => min(max(x, 0), 1);
 export const random = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -80,7 +80,16 @@ vec2 there(vec4 t, vec4 A, vec4 S, vec4 k0, float flower){ float q=t.g*.62+A.y*.
 float grain(vec2 u){ vec2 d=fwidth(u)*vec2(4096.,2048.); return max(log2(max(d.x,d.y)),0.); }
 // the small levels of the picture lose thin leaves: lift them. Close by the edge is sharp, far away a card is a veil
 float solid(vec2 h, float m){ float a=max(h.x,h.y*(1.+.35*min(m,3.))), s=clamp((a*(1.+m*.20)-.45)/max(fwidth(a),.08)+.5,0.,1.); return mix(s,clamp(a*1.45,0.,1.),smoothstep(2.2,4.2,m)); }`;
-const PAINT = `uniform vec4 uBark[12]; in mediump vec3 vTone;
+// which thing of the panel a kind belongs to; what is chosen for leaves gives way to the colours of the autumn
+export const PLANT = `
+#define PLANT(k) (k==3?T_NEEDLE:k<7||k>=22?T_LEAF:k==7||k>=10&&k<=12?T_BLOOM:k>=14&&k<=16||k==18||k==19||k==21?T_GRASS:T_SHRUB)
+#ifdef PAINT
+#define FADES gDa.a*=1.-uFall;
+#else
+#define FADES
+#endif
+`;
+const PAINT = PLANT + `uniform vec4 uBark[12]; in mediump vec3 vTone;
 vec3 barkCol(int b, vec2 q, float px, float r, vec3 N, out float ao){ vec4 a=uBark[b*2], z=uBark[b*2+1]; float fine=1.-smoothstep(.004,.03,px), n=fbm3(vec2(q.x*7.,q.y*1.3)); vec3 c=mix(a.rgb,z.rgb,n); ao=1.;
   if(b==2){ float l=smoothstep(.62,.72,vn(vec2(q.x*5.+3.,q.y*34.)))*smoothstep(.35,.6,vn(vec2(q.x*2.,q.y*7.))); c=mix(c,vec3(.045,.038,.034),l*fine*.85); c=mix(vec3(.075,.060,.050),c,smoothstep(.012,.040,r)); c=mix(c,vec3(.055,.046,.042),smoothstep(.62,.8,fbm3(q*vec2(3.,2.)))*smoothstep(1.6,.2,q.y)); }      // white with dark strokes, dark twigs
   else if(b==3){ vec3 e=cell(vec2(q.x*13.,q.y*5.)); c=mix(c*.35,c*(.8+.5*e.z),mix(1.,smoothstep(.04,.22,e.y-e.x),fine)); c=mix(c,vec3(.36,.17,.075),smoothstep(3.5,7.5,vP.y-vS.w)*.65); }       // plates, orange higher up
@@ -99,10 +108,10 @@ Surf plantSurf(float m, out float al){
   vec4 t=texture(uLeaf,vU);
   vec2 hole=there(t,vA,vS,uKind[vK*4],uKind[vK*4+3].a), bu=vec2(vU.x*6.2832*max(vS.y,.012),vU.y*16.), dx=dFdx(vU), dy=dFdy(vU); vec3 G=cross(dFdx(vP),dFdy(vP)); float whole=solid(hole,m)*(vA.w>.95?smoothstep(.06,.34,abs(dot(normalize(G+1e-12),normalize(cameraPosition-vP)))):1.), bpx=length(fwidth(bu)), hx=dFdx(vP.y), hy=dFdy(vP.y); if(vA.w>.75&&whole<.02) discard;
   vec3 N=normalize(vN), c; al=1.; float tr=0., rough=.9, sp=.15, ao=vA.x, sn=0.; int k=vK;
-  if(vA.w<.25){ float q; c=barkCol(k,bu,bpx,vS.y,N,q); ao*=q; if(uSnow>.002) sn=smoothstep(.25,.75,N.y+(vn(vP.xz*9.+vP.y*4.)-.5)*.5)*.95+.16*smoothstep(.1,.5,-N.x*.7+N.z*.3)*smoothstep(.5,.8,vn(vec2(vP.y*5.,vU.x*9.))); }
+  if(vA.w<.25){ float q; c=barkCol(k,bu,bpx,vS.y,N,q); THING(T_BARK) DYE(c) ao*=q; if(uSnow>.002) sn=smoothstep(.25,.75,N.y+(vn(vP.xz*9.+vP.y*4.)-.5)*.5)*.95+.16*smoothstep(.1,.5,-N.x*.7+N.z*.3)*smoothstep(.5,.8,vn(vec2(vP.y*5.,vU.x*9.))); }
   else { float lf=1.; if(vA.w<.75) t=vec4(mix(.36,.62,vU.x),vA.y,0.,1.); else { al=whole;
     lf=clamp(hole.x/(hole.x+hole.y*.55+1e-3)*1.25-.12,0.,1.); }
-    c=leafCol(t,vA,vS,k,lf,tr)*pow(max(t.r*2.,.02),1.15)*(vA.w>.75?.80+.40*fract(vA.y*17.3):1.); if(vA.w>.75&&vA.w<.95) c*=mix(.22,1.,vA.x); float near=1.-smoothstep(1.,3.,m); N=normalize(N+(vec3(fract(t.g*7.13),fract(t.g*13.7),fract(t.g*23.9))-.5)*.62*near*lf); tr*=lf; rough=mix(.9,.52,lf); sp=mix(.1,.34,lf);
+    c=leafCol(t,vA,vS,k,lf,tr)*pow(max(t.r*2.,.02),1.15)*(vA.w>.75?.80+.40*fract(vA.y*17.3):1.); THING(PLANT(k)) FADES DYE(c) if(vA.w>.75&&vA.w<.95) c*=mix(.22,1.,vA.x); float near=1.-smoothstep(1.,3.,m); N=normalize(N+(vec3(fract(t.g*7.13),fract(t.g*13.7),fract(t.g*23.9))-.5)*.62*near*lf); tr*=lf; rough=mix(.9,.52,lf); sp=mix(.1,.34,lf);
     if(lf<.98){ float k0a=uKind[k*4].a; vec4 b0=uBark[int(uKind[k*4+2].a+.5)*2]; float herb=k0a>.2&&k0a<.75&&k!=${kind('hydra_white')}&&k!=${kind('hydra_pink')}?1.:0.; vec3 st=(vA.w<.75?c:herb>.5?mix(vec3(.13,.17,.065),vec3(.40,.30,.15),uFall):b0.rgb*(uKind[k*4+2].a>1.5&&uKind[k*4+2].a<2.5?.16:.9))*(.55+.9*t.r); c=mix(st,c,lf); }
     if(uSnow>.002){ // on a twig: on its upper side (G keeps the direction of the surface); on leaves: where they look up
       float q=t.g*6.2832; vec2 up=vec2(hx*dy.y-hy*dx.y,hy*dx.x-hx*dy.x)*sign(dx.x*dy.y-dx.y*dy.x); up/=length(up)+1e-9; up.y=-up.y; float on=mix(smoothstep(-.35,.35,dot(up,vec2(cos(q),sin(q)))),.52,smoothstep(1.,3.,m));

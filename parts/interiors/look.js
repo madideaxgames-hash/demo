@@ -1,10 +1,10 @@
 // What the rooms look like: floors, walls, tiles, slats, stone, and how the baked light gets on them and on the furniture. Used by cut.js (the storey from above) and room.js (the walk).
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=b388887a';
-import { SURFACE as THEIRS } from '../furniture/look.js?v=b388887a';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=8f9bd671';
+import { SURFACE as THEIRS } from '../furniture/look.js?v=8f9bd671';
 // where a surface looks straight into the eye, 1 - nv may be a hair under zero, and its power is then no number: a black dot
 const SURFACE = THEIRS.replace(/pow\(1\.-nv,/g, 'pow(max(1.-nv,0.),');
-import { FINISH_GLSL } from './finish.js?v=b388887a';
-import { AIRS, PARTS } from './data.js?v=b388887a';
+import { FINISH_GLSL } from './finish.js?v=8f9bd671';
+import { AIRS, PARTS } from './data.js?v=8f9bd671';
 
 export const EVE = 'vec3(1.,.745,.49)';        // the colour of the lamps
 export const STEADY = 'vec3(1.,.86,.70)';     // in rooms without a window: they burn all day, the eye takes them for white
@@ -37,7 +37,7 @@ export const SKIN = `
 struct Skin { vec3 c; float rough, spec, h; };
 float ign(){ return fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); }
 vec3 slab(vec2 s, vec2 size, float shift, vec3 a, vec3 b, float px, out float id, out float e){ vec2 g=s/size; g.x+=shift*mod(floor(g.y),2.); vec2 c=floor(g), j=(.5-abs(fract(g)-.5))*size; id=h1(c+7.); e=joint(min(j.x,j.y),.0011,px); float n=fbm3(s*1.3+id*30.), f=fbm3(s*7.+id*11.); return mix(a*(.93+.06*id)*(.90+.15*n+.07*f),b,e); }
-Skin skin(int m, vec2 s, int r, float px){ Skin k=Skin(vec3(.8),.9,.12,0.); float fine=1.-smoothstep(.0015,.008,px), dum=0., sp=0.;
+Skin skin(int m, vec2 s, int r, float px){ THING(m==0||m==17?T_PAPER:m==1||m==15||m==16||m==9?T_CEILING:m==2||m==20?T_FLOOR:m==3||m==4?T_TILE:m==5||m==7||m==18?T_PANEL:m==6||m==8?T_STONE:m==14||m==21?T_DECK:-1) s*=SIZE; px*=SIZE; Skin k=Skin(vec3(.8),.9,.12,0.); float fine=1.-smoothstep(.0015,.008,px), dum=0., sp=0.;
   if(m==0||m==17){ k.c=(m==0?uWc:vec3(.70,.68,.64))*(.985+.03*vn(s*2.1)+.016*(vn(s*38.)-.5)*fine); k.h=vn(s*210.)*.00016*fine; k.rough=.86; }
   else if(m==1||m==15||m==16){ k.c=m==1?vec3(.86,.85,.83):vec3(.80,.79,.77); k.spec=.08; }
   else if(m==2){ vec2 q; k.c=floorOf(s,px,q,k.h); k.rough=q.x; k.spec=q.y; }
@@ -55,7 +55,11 @@ Skin skin(int m, vec2 s, int r, float px){ Skin k=Skin(vec3(.8),.9,.12,0.); floa
   // the public storeys, the same whatever the flats are laid with: long oak boards inside the glass, outside the slabs of the terrace as the towers lay them
   else if(m==20){ vec2 g=vec2(s.x/2.6,s.y/.22); float row=floor(g.y); g.x+=h1(vec2(row,5.))*7.; float id=h1(vec2(floor(g.x),row)); vec2 j=.5-abs(fract(g)-.5); k.rough=.4; k.c=board(s,id,min(j.x*2.6,j.y*.22),vec3(.345,.212,.115),vec3(.455,.298,.172),px,k.h,k.rough); k.spec=.5; }
   else if(m==21){ float id,e; k.c=slab(s,vec2(.9,.6),.5,vec3(.60,.57,.52),vec3(.36,.34,.31),px,id,e); vec2 g=s/vec2(.9,.6); g.x+=.5*mod(floor(g.y),2.); g=(.5-abs(fract(g)-.5))*vec2(.9,.6); k.c*=1.-.40*(1.-smoothstep(.004,.008+px*.6,min(g.x,g.y)))*(1.-smoothstep(.015,.07,px)); k.rough=.66; k.spec=.3; k.h=-e*.001; }
-  return k; }
+
+#ifdef PAINT
+  gFree=m==2?uFirst.x:m==0?uFirst.y:1.;
+#endif
+  DYE(k.c) GLOSS(k.rough,k.spec) return k; }
 `;
 // lamps in rooms without a window burn all day: the furniture asks gLamp instead of the hour
 export const LAMPS = `float gLamp=0.;

@@ -1,10 +1,10 @@
 // The open storey seen from above: every flat of it with walls cut at 1.5 m, floors, furniture. One flat type is one pair of meshes (rooms, things), copied to where core.flats says.
 // The two public storeys at the top are drawn the same way, each as one more type with one copy (halls.py).
-import * as T from '../../vendor/three.module.js?v=b388887a';
-import { AIR, DEVELOP, EVE, FINISH_GLSL, HEAD, LAMPS, LIGHT, SKIN, SURFACE } from './look.js?v=b388887a';
-import { FINISH } from './finish.js?v=b388887a';
-import { OUTDOOR } from './data.js?v=b388887a';
-import { MELT } from '../towers/shaders.js?v=b388887a';
+import * as T from '../../vendor/three.module.js?v=8f9bd671';
+import { AIR, DEVELOP, EVE, FINISH_GLSL, HEAD, LAMPS, LIGHT, SKIN, SURFACE } from './look.js?v=8f9bd671';
+import { FINISH } from './finish.js?v=8f9bd671';
+import { OUTDOOR } from './data.js?v=8f9bd671';
+import { MELT } from '../towers/shaders.js?v=8f9bd671';
 
 const HALLS = ['T1L', 'T2L'], hallsOf = ({ plan, site }) => plan.towers.flatMap((q, t) => q.storeys.flatMap((s, n) => { if (!HALLS.includes(s)) return []; const [x, z] = site.world(...q.at); return [{ id: s, kind: s, t, n, origin: [x, q.y[n], z], yaw: site.yaw }]; }));
 const LIFT = .014, MAX = 6, V3 = (...a) => new T.Vector3(...a), v = x => ({ value: x });        // over the screed of the towers; copies of a flat type at once
@@ -35,7 +35,11 @@ void main(){ cutAway(); vec3 N=normalize(vN); float px=max(length(dFdx(vP)),leng
 #endif
   o=vec4(open(vP,Surf(k.c,N,k.rough,k.spec,1.,0.,vec3(0.)),e),1.); }`;
 const THING_F = HEAD + LIGHT + `float gLamp=0.;\n` + SURFACE.replaceAll('uLampOn', 'gLamp') + FINISH_GLSL + LIT + `centroid in vec4 vC, vE; centroid in vec3 vG; flat in ivec4 vK; flat in ivec2 vW; flat in vec2 vB;
-void main(){ cutAway(); vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; gLamp=uLampOn; float px=max(length(dFdx(vP)),length(dFdy(vP))); vec3 c=dress(vW.x&7,vC.rgb,vB.y); Surf s=furn(vK,c,vC.a,vP,N,vG.xy,vG.z,vB.x,px); if(gA<.02) discard; o=vec4(open(vP,s,vE),gA); }`;
+void main(){ cutAway(); vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; gLamp=uLampOn; float px=max(length(dFdx(vP)),length(dFdy(vP))); vec3 c=dress(vW.x&7,vC.rgb,vB.y);
+#ifdef PAINT
+  gDress=vW.x&7; gFree=clothFree(vW.x&7);
+#endif
+  Surf s=furn(vK,c,vC.a,vP,N,vG.xy,vG.z,vB.x,px); if(gA<.02) discard; o=vec4(open(vP,s,vE),gA); }`;
 const SHADE = HEAD + 'out vec4 o; void main(){ o=vec4(1.); }';
 // first only the depth of the storey: then the costly colour is computed once for a pixel, also for what the towers draw under it. While the storey opens the plane still cuts through it and it melts: then this one, which leaves the same points out
 const SHADE_CUT = HEAD + `centroid in vec3 vP; flat in vec4 vI; out vec4 o; ${MELT}void main(){ if(vP.y>vI.z||vI.y>0.&&melt()<vI.y) discard; o=vec4(1.); }`;

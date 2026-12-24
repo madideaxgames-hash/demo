@@ -1,6 +1,6 @@
 // What the glass of the towers mirrors. The city round the site is photographed from the middle of it into two cubes, 19 and 50 m above the ground, without the towers;
 // each tower is photographed separately from the place of the other one. Nothing is drawn again until the light changes, then one side after another.
-import * as T from '../vendor/three.module.js?v=b388887a';
+import * as T from '../vendor/three.module.js?v=8f9bd671';
 
 const HIGH = [19, 50], WIDE = 32, TALL = 100;                               // metres: where the camera stands; the size of a tower's picture
 export const AROUND = `

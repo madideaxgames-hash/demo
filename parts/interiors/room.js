@@ -1,10 +1,10 @@
 // The walk inside a flat. The city is not drawn then: it is photographed from the place of the visitor into a cube, and again when the light or the weather changes. Drawn through core.stage.
 // The light is baked in parts (light.py); they are mixed by the hour, the weather and the season with the colours the photograph has on each side. The sun itself, the mirrors and the polished floor are real.
-import * as T from '../../vendor/three.module.js?v=b388887a';
-import { AIR, DEVELOP, FINISH_GLSL, HEAD, LIGHT, SKIN, SURFACE } from './look.js?v=b388887a';
-import { FINISH } from './finish.js?v=b388887a';
-import { PARTS } from './data.js?v=b388887a';
-import { navigator, WIDTH } from './navigate.js?v=b388887a';
+import * as T from '../../vendor/three.module.js?v=8f9bd671';
+import { AIR, DEVELOP, FINISH_GLSL, HEAD, LIGHT, SKIN, SURFACE } from './look.js?v=8f9bd671';
+import { FINISH } from './finish.js?v=8f9bd671';
+import { PARTS } from './data.js?v=8f9bd671';
+import { navigator, WIDTH } from './navigate.js?v=8f9bd671';
 
 const EYE = 1.58, HC = 3, DAY = 12.5, LAMP = 2.9, v = x => ({ value: x }), V3 = (...a) => new T.Vector3(...a), sat = x => Math.min(Math.max(x, 0), 1), soft = k => { k = sat(k); return k * k * (3 - 2 * k); };
 // everything is computed in the frame of the flat: uEyeL, uSunL are the eye and the sun there
@@ -73,6 +73,9 @@ centroid in vec3 vE, vF;
 #endif
 void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; int r=vR.y, w=vR.x&7, mir=vR.x>>4; bool out_=r==uBalcony; float px=max(length(dFdx(vP)),length(dFdy(vP))); gP=vP; gLamp=noWindow(r)?1.:uLampIn;
   if(mir>0){ vec3 V=normalize(uEyeL-vP); vec3 c; if(mir==uGlassNo){ vec4 q=uGlassM*vec4(uAt+turn(vP),1.); c=textureLod(uGlassT,clamp(q.xy/q.w,.001,.999),0.).rgb; } else c=seen(vP,reflect(-V,N),.002); o=vec4(c*vec3(.90,.93,.92),1.); return; }
+#ifdef PAINT
+  gDress=w; gFree=clothFree(w);
+#endif
   Surf s=furn(vK,dress(w,vC.rgb,vB.y),vC.a,vP,N,vG.xy,vG.z,vB.x,px); if(gA<.02) discard; float K=out_?uOutK:1.; vec3 e, b=vec3(0.);
   if((vR.x&8)!=0){ vec2 u=(vP.xz-uFloorAt[0].xy-uFloorAt[1].x)/(uFloorAt[0].zw-2.*uFloorAt[1].x)*(uFloorAt[1].yz-1.)+.5; e=texture(uMap,(u+vec2(uFloorAt[1].w,uFloorY))/uMapSize).rgb; s.ao=1.; }
   else {

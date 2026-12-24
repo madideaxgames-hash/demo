@@ -1,6 +1,6 @@
 // The city's materials. The facade, road and roof code follows unreal/scripts/facade_kit.py and road_materials.py.
-import * as T from '../vendor/three.module.js?v=b388887a';
-import { HEAD, LIGHT, WINDOW, WATER } from './glsl.js?v=b388887a';
+import * as T from '../vendor/three.module.js?v=8f9bd671';
+import { HEAD, LIGHT, WINDOW, WATER } from './glsl.js?v=8f9bd671';
 
 // pale paints fade in the sun, strong ones keep their colour
 const PALE = `vec3 pale(vec3 c){ float h=max(c.r,max(c.g,c.b)), s=(h-min(c.r,min(c.g,c.b)))/max(h,.001); return mix(c,dot(c,vec3(.3,.6,.1))*vec3(1.02,1.,.965),.22*(1.-smoothstep(.40,.62,s))); }
@@ -399,8 +399,9 @@ void main(){ vec3 d=normalize(vD); vec3 c=skyCol(d); float s=dot(d,uSunDir); c+=
   if(d.y>.0&&uRain>.01){ vec2 q=d.xz/(d.y+.16)*1.3+uTime*.004; float cl=smoothstep(mix(.50,.18,uRain),mix(.82,.75,uRain),fbm(q*1.5)); c=mix(c,mix(uHorizon*1.12+uGlow*.12,uSunCol*.42+uZenith*.4,.4),cl*.55*uRain*smoothstep(.0,.25,d.y)*(1.-.75*uNight)); }
   o=vec4(c,1.); }`;
 
-export function makeMaterials(shared, lite) {
-  const mk = (v, f, u = {}, o = {}) => new T.RawShaderMaterial({ glslVersion: T.GLSL3, defines: { ...lite && { LITE: 1 }, ...u.uEnv && { CITY: 1 } }, vertexShader: v.trim(), fragmentShader: f.trim(), uniforms: { ...shared, ...u }, ...o });
+// paint: what of the things can be changed on this page (paint.js)
+export function makeMaterials(shared, lite, paint) {
+  const mk = (v, f, u = {}, o = {}) => new T.RawShaderMaterial({ glslVersion: T.GLSL3, defines: { ...lite && { LITE: 1 }, ...u.uEnv && { CITY: 1 } }, vertexShader: v.trim(), fragmentShader: paint.shader(f.trim(), !!o.transparent), uniforms: { ...shared, ...u }, ...o });
   const add = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquation: T.AddEquation };
   const two = { side: T.DoubleSide };
   return {

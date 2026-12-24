@@ -1,5 +1,5 @@
 // How a car looks: lacquer with a clear coat that mirrors the sky and the town, glass one sees through, lamps, wheels that roll and steer, the shade and the light on the road.
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=b388887a';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=8f9bd671';
 
 // a copy: iA place and turn round y; iC colour of the paint, how much of the car is there (it fades in at the edge of the town); iD angle of the wheels, steering, lean along the car, signs: 1 brake, 2 left, 4 right, 8 driver, 16 lamps stay off
 export const STRIDE = 12, ROWS = [['iA', 4, 0], ['iC', 4, 4], ['iD', 4, 8]];
@@ -36,13 +36,13 @@ vec3 sees(vec3 R, float sh, float lod){ return mix(road(R,sh),world(R,lod),smoot
 `;
 
 export const CAR_F = HEAD + LIGHT + SEES + `
-void main(){ if(vO.w<.999&&h1(floor(gl_FragCoord.xy))>vO.w) discard; int k=vK.x, sg=vK.y; vec3 V=normalize(cameraPosition-vP), N=normalize(vN), c=vC.rgb, e=vec3(0.); bool back=!gl_FrontFacing; float ao=vC.a, r=.6, sp=.3, coat=0., F0=.04, on=(sg&16)!=0?0.:1.;
+void main(){ if(vO.w<.999&&h1(floor(gl_FragCoord.xy))>vO.w) discard; int k=vK.x, sg=vK.y; THING(k==1||k==2?T_CARGLASS:T_CAR) vec3 V=normalize(cameraPosition-vP), N=normalize(vN), c=vC.rgb, e=vec3(0.); bool back=!gl_FrontFacing; float ao=vC.a, r=.6, sp=.3, coat=0., F0=.04, on=(sg&16)!=0?0.:1.;
   if(back&&k<=3||back&&k>=8&&k!=17&&k!=13){ gSnow=0.; o=vec4(lit(vP,Surf(vec3(.030,.028,.026),-N,.9,.1,.35,0.,vec3(0.))),1.); return; }     // the lining: the body seen from within
   if(back) N=-N; float px=length(fwidth(vP)); vec3 fl=vec3(0.);
-  if(k==0){ c=vO.rgb; float nv=clamp(dot(N,V),0.,1.); float lum=dot(c,vec3(.3,.6,.1)), metal=smoothstep(.95,.5,lum)*smoothstep(.006,.05,lum);
+  if(k==0){ c=vO.rgb; DYE(c) float nv=clamp(dot(N,V),0.,1.); float lum=dot(c,vec3(.3,.6,.1)), metal=smoothstep(.95,.5,lum)*smoothstep(.006,.05,lum);
     c*=mix(1.,mix(.40,1.25,nv*nv),metal);                      // metallic paint: bright where one looks straight at it, deep at the edges
-    r=.38; sp=.0; coat=1.; F0=.055; fl=c*metal; }
-  else if(k==2||k==1){ r=.1; sp=0.; coat=.9; F0=.05; c*=.6; }
+    r=.38; sp=.0; coat=1.; F0=MIRR(.055); fl=c*metal; }
+  else if(k==2||k==1){ r=.1; sp=0.; coat=.9; F0=MIRR(.05); c*=.6*HUE*BRIGHT; }
   else if(k==3){ r=.62; sp=.35; }
   else if(k==4){ r=.2; sp=0.; coat=1.; F0=.62; c*=.25; }
   else if(k==5){ r=.3; sp=.2; coat=.55; F0=.10; }
@@ -76,9 +76,9 @@ void main(){ if(vO.w<.999&&h1(floor(gl_FragCoord.xy))>vO.w) discard; int k=vK.x,
 
 // the glass one looks through: what it mirrors and a dark tint, laid over the seats. o.a: how much of what is behind is left (blend: ONE, SRC_ALPHA)
 export const PANE_F = HEAD + LIGHT + SEES + `
-void main(){ if(vO.w<.999&&h1(floor(gl_FragCoord.xy))>vO.w) discard; vec3 V=normalize(cameraPosition-vP), N=normalize(vN); if(!gl_FrontFacing){ o=vec4(0.,0.,0.,.55); return; } float sh=sunShadow(vP,N); vec3 M=N; float px=length(fwidth(vP));
+void main(){ if(vO.w<.999&&h1(floor(gl_FragCoord.xy))>vO.w) discard; THING(T_CARGLASS) vec3 V=normalize(cameraPosition-vP), N=normalize(vN); if(!gl_FrontFacing){ o=vec4(0.,0.,0.,.55); return; } float sh=sunShadow(vP,N); vec3 M=N; float px=length(fwidth(vP));
   if(uRain>.01&&px<.012){ vec2 g=(N.y>.8?vL.xz:vec2(vL.x+vL.z,vL.y))*70.; vec2 ip=floor(g), f=fract(g)-.5; M=normalize(N+vec3(f.x,f.y*.5,-f.x)*1.2*step(h1(ip),.34*uRain)*smoothstep(.42,.25,length(f))*(1.-smoothstep(.004,.012,px))); }
-  vec3 R=reflect(-V,M); float nv=clamp(dot(M,V),0.,1.), F=.075+.925*pow(1.-nv,5.), g=max(dot(R,uSunDir),0.); bool tint=vL.x<uBox.w; vec3 S=sees(R,sh,0.)*F+uSunCol*sh*(1.-uRain)*pow(g,1400.)*8.;
+  vec3 R=reflect(-V,M); float nv=clamp(dot(M,V),0.,1.), F=MIRR(.075+.925*pow(1.-nv,5.)), g=max(dot(R,uSunDir),0.); bool tint=vL.x<uBox.w; vec3 S=sees(R,sh,0.)*HUE*BRIGHT*F+uSunCol*sh*(1.-uRain)*pow(g,1400.)*8.;
   float frost=uSnow*.10*(1.-smoothstep(.0,.4,abs(N.y))); float d=length(cameraPosition-vP), fg=1.-exp(-d*uFog); o=vec4(mix(S,mix(hzn(-V),uVoid,.35),fg)+hzn(N)*frost,(tint?.30:.62)*(1.-F)*(1.-fg)*(1.-frost)); }`;
 
 // under and before every car: rgb is added to the picture, the picture itself is multiplied by a: below 1 the shade under the car, above 1 the light of the lamps on the road

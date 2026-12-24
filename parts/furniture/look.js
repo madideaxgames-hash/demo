@@ -1,7 +1,7 @@
 // How the furniture looks from near: weave, loops, leather, grain of the wood, stone, pictures, screens, leaves, seams.
 // A vertex says what it is: aN.w kind (tools/pack.py), aS = slot, detail (pack.detail), number of the part, seam; aG place on the surface in 0.1 mm (u along the grain) or 0..1 over a picture, a leaf, the back of a book.
 // The rooms may use SURFACE with a light of their own: Surf furn(ivec4 K, vec3 c, float ao, vec3 P, vec3 N, vec2 g, float seam, float seed, float px); gA: how much of it covers the picture (glass)
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=b388887a';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=8f9bd671';
 
 // iC.rgb: factor of the main colour (slot 1), iC.a: packed factor of the second one (slot 2), 0 = as it is; furniture.paint() makes the four numbers
 export const VERTEX = HEAD + `
@@ -77,7 +77,7 @@ vec3 abstract2(vec2 u){ vec2 p=vec2(u.x*1.55,u.y); vec3 c=mix(vec3(.78,.70,.58),
 vec3 evening(vec2 u, float t){ float y=u.y; vec3 c=mix(vec3(1.05,.46,.20),vec3(.10,.16,.36),smoothstep(.42,1.,y)); c+=vec3(1.6,.8,.3)*exp(-pow(length((u-vec2(.62,.47))*vec2(1.7,1.))*7.,2.)); float a=.45+.06*fbm(vec2(u.x*3.,1.)), b=.41+.07*fbm(vec2(u.x*5.,7.)); c=mix(c,vec3(.16,.10,.16),smoothstep(-.002,.002,a-y)); c=mix(c,vec3(.06,.05,.09),smoothstep(-.002,.002,b-y)*step(.40,y)); if(y<.40){ float w=vn(vec2(u.x*20.+t*.2,y*190.-t*.5)); c=mix(vec3(.20,.13,.17),vec3(1.1,.55,.25),w*exp(-abs(u.x-.62)*(5.-6.*y))); } return c; }
 
 Surf furn(ivec4 K, vec3 c, float ao, vec3 P, vec3 N, vec2 g, float seam, float seed, float px){
-  int k=K.x, d=K.y; float id=float(K.z)+seed*17., h=0., r=.6, sp=.3, tr=0.; vec3 e=vec3(0), V=normalize(cameraPosition-P); float nv=max(dot(N,V),0.);
+  int k=K.x, d=K.y; THING(k==7?gDress==3||d==10?T_CURTAIN:gDress==1?T_SOFA:gDress==2?T_CHAIR:T_CLOTH:k==2?T_TIMBER:k==15||k==1?T_TOP:k==3||k==4||k==12?T_METAL:k==0&&(d<10||d>12)?T_ENAMEL:k==8?T_POT:-1) DYE(c) if(k==7||k==2||k==15||k==1){ g*=SIZE; px*=SIZE; } float id=float(K.z)+seed*17., h=0., r=.6, sp=.3, tr=0.; vec3 e=vec3(0), V=normalize(cameraPosition-P); float nv=max(dot(N,V),0.);
   if(k==7){ if(d==10){ d=0; tr=.55; }      // thin cloth lets the light through
     const float TOP[10]=float[10](1.,.0026,1.,1.,.0028,.0016,.0016,.0032,1.,.0012); float z=px<.007?relief(d,g):0.;
 #ifndef LITE
@@ -105,6 +105,7 @@ Surf furn(ivec4 K, vec3 c, float ao, vec3 P, vec3 N, vec2 g, float seam, float s
   else if(k==11){ c*=.6+.7*vn(g*130.)*vn(g*60.+4.)+.3; r=1.; sp=0.; h=vn(g*140.)*.003; }
   else if(k==1){ float a=fbm3(g*3.), b=vn(g*90.); c*=.86+.22*a+.06*b; vec3 q=cell(g*42.); c*=1.-.35*step(q.x,.10)*step(.7,q.z)*(1.-smoothstep(.001,.006,px)); r=.78; sp=.25; }
   else if(k==13){ r=.8; sp=.2; }
+  GLOSS(r,sp)
 #ifndef LITE
   if(h!=0.) N=bumped(P,N,h);
 #endif

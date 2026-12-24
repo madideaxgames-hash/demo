@@ -1,14 +1,14 @@
 // The finish of the flats: which floor, walls and cloth are drawn, in the open storey (cut.js) and inside (room.js). One choice for all flats, kept in the page address.
 // Nothing is downloaded: the patterns are formulas. A new choice comes in a third of a second: the floor dissolves, the colours flow over; the light that floor and walls give back changes with them (room.js).
-import * as T from '../../vendor/three.module.js?v=b388887a';
-import { CHAIRS, CURTAINS, FIRST, FLOORS, LISTS, NAMES, PARTS, PATTERNS, SOFA, WALLS, known } from './choices.js?v=b388887a';
+import * as T from '../../vendor/three.module.js?v=8f9bd671';
+import { CHAIRS, CURTAINS, FIRST, FLOORS, LISTS, NAMES, PARTS, PATTERNS, SOFA, WALLS, known } from './choices.js?v=8f9bd671';
 
 const v = x => ({ value: x }), V = (a = [0, 0, 0]) => new T.Vector3(...a), KINDS = Object.keys(PATTERNS), V4 = () => new T.Vector4();
 // uFp, uFa, uFb: pattern and two tones of the floor, now and before; uFk: how far the new one is there; uFm: its mean colour; uWc: the walls; uCloth: sofa, chairs, curtains (w: 0 as designed)
-export const FINISH = { uFp: v(new T.Vector2()), uFk: v(1), uFa: v([V(), V()]), uFb: v([V(), V()]), uFm: v(V()), uWc: v(V()), uCloth: v([V4(), V4(), V4()]) };
+export const FINISH = { uFp: v(new T.Vector2()), uFk: v(1), uFa: v([V(), V()]), uFb: v([V(), V()]), uFm: v(V()), uWc: v(V()), uCloth: v([V4(), V4(), V4()]), uFirst: v(new T.Vector2(1, 1)) };
 
 // needs SURFACE of furniture/look.js (timber, stone) before it
-export const FINISH_GLSL = `uniform vec2 uFp; uniform float uFk; uniform vec3 uFa[2], uFb[2], uWc; uniform vec4 uCloth[3];
+export const FINISH_GLSL = `uniform vec2 uFp; uniform float uFk; uniform vec3 uFa[2], uFb[2], uWc; uniform vec4 uCloth[3]; uniform vec2 uFirst;      // uFirst: 1 while floor and walls are as designed (the colours of the panel, engine/paint.js, are only for these)
 // a joint, w metres to each side: thinner than a pixel it becomes paler, not wider
 float joint(float d, float w, float px){ float a=max(px*.7,w); return (1.-smoothstep(0.,a*1.5,d))*min(w*1.6/a,1.); }
 // a board: l place along and across it, metres; id: which one; d: how far its edge is
@@ -27,6 +27,7 @@ vec3 floorOf(vec2 q, float px, out vec2 m, out float h){ int i=fract(52.9829189*
   float e=px*1.6, k0=.012+.05*s*s, z=(1.-smoothstep(k0,k0*2.2+e,u))*smoothstep(.22,.55,s)*min(k0*2./(e+.001),1.)+.30*(1.-smoothstep(0.,.30,u))*s, f=(1.-smoothstep(.006,.016+e,t))*smoothstep(.62,.38,s)*.55*min(.016/(e+.001),1.);
   return mix(a*(.92+.15*fbm3(p*2.3+4.)),b,clamp(z*.85+f,0.,1.))*(1.-.30*joint(min(j.x,j.y)*1.2,.0008,px)); }
 // cloth: w which one (1 sofa, 2 chairs, 3 curtains), base: how light the model was painted there
+float clothFree(int w){ return w<1||w>3?1.:1.-uCloth[w-1].w; }
 vec3 dress(int w, vec3 c, float base){ if(w<1||w>3) return c; vec4 n=uCloth[w-1]; return n.w<.004?c:mix(c,n.rgb*min(dot(c,vec3(.3,.6,.1))/max(base,.004),1.6),n.w); }
 `;
 
@@ -35,7 +36,7 @@ const now = { ...FIRST }, later = [], goal = { m: V(), c: [null, null, null], w:
 function aim(snap) {
   const [p, c] = now.floor.split('-'), kind = PATTERNS[p], t = FLOORS[kind][c], at = KINDS.indexOf(p), [a, a0] = F.uFa.value, [b, b0] = F.uFb.value;
   if (snap || F.uFp.value.x !== at || a.distanceToSquared(V(t[0])) > 1e-9 || b.distanceToSquared(V(t[1])) > 1e-9) { a0.copy(a); b0.copy(b); F.uFp.value.y = F.uFp.value.x; a.set(...t[0]); b.set(...t[1]); F.uFp.value.x = at; F.uFk.value = 0; }
-  goal.m.set(...mean(t, kind)); goal.w.set(...WALLS[now.walls]); goal.c = [SOFA[now.sofa], CHAIRS[now.chairs], CURTAINS[now.curtains]]; busy = true; if (snap) step(9);
+  goal.m.set(...mean(t, kind)); goal.w.set(...WALLS[now.walls]); F.uFirst.value.set(+(now.floor === FIRST.floor), +(now.walls === FIRST.walls)); goal.c = [SOFA[now.sofa], CHAIRS[now.chairs], CURTAINS[now.curtains]]; busy = true; if (snap) step(9);
 }
 // true while something still changes
 function step(dt) {

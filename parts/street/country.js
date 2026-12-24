@@ -1,7 +1,7 @@
 // The land behind the suburb up to the horizon (country.py makes it): hills with fields in several shades, separate woods, and the two big roads that run on until the haze takes them.
-import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=b388887a';
-import { SITE } from './look.js?v=b388887a';
-import { ROADS } from './roads.js?v=b388887a';
+import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=8f9bd671';
+import { SITE } from './look.js?v=8f9bd671';
+import { ROADS } from './roads.js?v=8f9bd671';
 
 // the coarse shadow map ends at the edge of the disc; without this its last row would be drawn out over the fields as long dark stripes
 const OPEN = LIGHT.replace('return texture(uShadowFar,q);', 'return any(greaterThan(abs(q.xy-.5),vec2(.498)))?1.:texture(uShadowFar,q);');
@@ -24,8 +24,8 @@ vec3 canopy(vec2 p, float px){ vec3 t=cell(p/9.5); float k=smoothstep(3.,9.,px);
 const HILL_V = HEAD + `in vec3 position; in vec4 aN; out vec3 vP, vN; void main(){ vP=position; vN=aN.xyz; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
 const HILL_F = HEAD + OPEN + SITE + ROADS + HAZE + FIELDS + `
 in vec3 vP, vN; out vec4 o; float band(float x, float a, float b, float p){ return clamp((min(x+p*.5,b)-max(x-p*.5,a))/p,0.,1.); }      // how much of a point p wide lies between a and b
-void main(){ vec3 N=normalize(vN); vec2 p=vP.xz; vec4 m=landAt(p); float w=smoothstep(.40,.62,m.r), k0=length(fwidth(p)), tr=.25; vec3 c=field(p,m,k0), e=vec3(0);
-  if(w>.002) c=mix(c,canopy(p,k0),w);
+void main(){ vec3 N=normalize(vN); vec2 p=vP.xz; vec4 m=landAt(p); float w=smoothstep(.40,.62,m.r), k0=length(fwidth(p)), tr=.25; vec3 c=field(p,m,k0), e=vec3(0); THING(T_FIELD) DYE(c)
+  if(w>.002){ vec3 f=canopy(p,k0); THING(T_WOOD) DYE(f) c=mix(c,f,w); }
   gSnow=1.1*(1.-w);
   vec2 q=siteUV(vP), pq=fwidth(q), d=farRoads(q), g=vec2(fwidth(d.x),fwidth(d.y))+.01; bool A=abs(d.x)-uRoad.y<abs(d.y)-uRoad.w; float x=A?d.x:d.y, h=A?uRoad.y:uRoad.w, k=A?g.x:g.y, a=abs(x);
   if(a<h+14.+k){ float al=A?q.x:q.y, town=1.-smoothstep(1250.,1900.,abs(al)), trees=band(a,h+(x>0.?6.5:4.),h+(x>0.?12.:9.5),k)*mix(smoothstep(.75,.35,vn(vec2(al*.16,x>0.?3.:9.))),.55,smoothstep(3.,9.,length(pq))); c=mix(c,vec3(.030,.045,.015),trees*.85*(1.-uSnow*.4));      // rows of trees, then the walks with the cycle track, then the asphalt with its median; out in the country the walks end
@@ -41,7 +41,7 @@ in vec3 vP; in vec3 vT; flat in float vI; out vec4 o;
 float crowns(float s, float w, float k, out float id, out float side){ float t=s/w, i=floor(t), f=t-i, best=0.; id=0.; side=0.; for(int j=-1;j<=1;j++){ float a=i+float(j), h=h1(vec2(a,k)), c=float(j)+.5+(h-.5)*.6, d=(f-c)/(.60+.35*h1(vec2(a,k+3.))); float y=(.66+.34*h)*(fract(h*7.)>.80?1.12-1.15*abs(d):sqrt(max(1.-d*d*.85,0.))); if(y>best){ best=y; id=h; side=d; } } return best; }
 void main(){ float s=vT.x, y=vT.y, H=vT.z, px=fwidth(vT.y)+.02, id, i2, x, x2, wave=fbm3(vec2(s*.013,vI*31.)), a=crowns(s,8.5,vI*97.,id,x)*(.72+.42*wave)*H, b=crowns(s+4.,7.,vI*61.+1.,i2,x2)*(.38+.34*wave)*H; if(y<b||b>a){ a=b; id=i2; x=x2; }
   float leaf=(vn(vec2(s*.85,y*.95+vI*50.))-.5)*(1.-smoothstep(.5,1.6,px)); if(a+leaf*1.6<y) discard; float up=clamp(y/max(a,1.),0.,1.), pine=step(.80,fract(id*7.)); vec2 R=normalize(vP.xz); if(dot(R,cameraPosition.xz-vP.xz)>0.) R=-R;      // R: away from the eye
-  vec3 N=normalize(vec3(-R.x,0.,-R.y)*.55+vec3(-R.y,0.,R.x)*x*.75+vec3(0.,.15+.95*up*up,0.)), c=mix(mix(LEAF0,LEAF1,fract(id*3.7)),NEEDLE,pine)*(.40+.80*up*up)*(1.+1.1*leaf)*groves(vP.xz);
+  vec3 N=normalize(vec3(-R.x,0.,-R.y)*.55+vec3(-R.y,0.,R.x)*x*.75+vec3(0.,.15+.95*up*up,0.)), c=mix(mix(LEAF0,LEAF1,fract(id*3.7)),NEEDLE,pine)*(.40+.80*up*up)*(1.+1.1*leaf)*groves(vP.xz); THING(T_WOOD) DYE(c)
   c=duskly(c,.8); if(uFall>.002) c=mix(c,dot(c,vec3(.3,.6,.1))*mix(vec3(5.0,3.7,.48),vec3(4.4,1.75,.26),id),.80*uFall*(1.-pine)); c=mix(c,vec3(.074,.060,.047)*(.7+.6*id),uBare*.9*(1.-pine)); c=mix(c,SNOW*.92,uSnow*(.03+.17*up*up)); gSnow=0.;
   o=vec4(haze(
 #ifdef LITE

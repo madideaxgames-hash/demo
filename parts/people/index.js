@@ -1,9 +1,9 @@
 // People: ten figures, a dog, a pram, what they carry; they walk by routes.js, move by motion.js. README.md says what comes back and how to change it.
-import { T } from '../../engine/core.js?v=b388887a';
-import { STRIDE, ROWS, MAN_V, MAN_V1, MAN_F, MAN_F1, MAN_DEPTH_V, MAN_DEPTH, SPOT_V, SPOT_F, LEAD_V, LEAD_F, packColor } from './shader.js?v=b388887a';
-import { Poses, MOVES, GOES, STILL, strideOf } from './motion.js?v=b388887a';
-import { Routes, ring } from './routes.js?v=b388887a';
-import { picture } from './paint.js?v=b388887a';
+import { T } from '../../engine/core.js?v=8f9bd671';
+import { STRIDE, ROWS, MAN_V, MAN_V1, MAN_F, MAN_F1, MAN_DEPTH_V, MAN_DEPTH, SPOT_V, SPOT_F, LEAD_V, LEAD_F, packColor } from './shader.js?v=8f9bd671';
+import { Poses, MOVES, GOES, STILL, strideOf } from './motion.js?v=8f9bd671';
+import { Routes, ring } from './routes.js?v=8f9bd671';
+import { picture } from './paint.js?v=8f9bd671';
 
 // linear colours; clothes that go together: [top, bottom, shoes, shirt, extra]
 const hex = h => { const n = parseInt(h, 16); return [n >> 16, n >> 8 & 255, n & 255].map(x => (x / 255) ** 2.2); };

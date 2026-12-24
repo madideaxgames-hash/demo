@@ -1,6 +1,6 @@
 // The visitor's way: the whole towers -> a storey -> a flat with its card -> its place on the tower, the view from its balcony, a walk inside. Here are the choice, the card, the labels and every movement of the camera.
-import { list, num, onLang, lang, t as say } from '../engine/lang.js?v=b388887a';
-import { about, balconies, loadTable, planPicture, side, storeyMap } from './flats.js?v=b388887a';
+import { list, num, onLang, lang, t as say } from '../engine/lang.js?v=8f9bd671';
+import { about, balconies, loadTable, planPicture, side, storeyMap } from './flats.js?v=8f9bd671';
 
 const mix = (a, b, k) => a + (b - a) * k, near = a => Math.atan2(Math.sin(a), Math.cos(a)), soft = k => k * k * (3 - 2 * k), clamp = (x, a, b) => Math.min(Math.max(x, a), b), $ = id => document.getElementById(id);
 
@@ -153,9 +153,10 @@ export function makeHome({ core, towers, inside, glass }) {
   const on = new Map(); let wideAt = 0, tapped = null; const gap = () => { const [a, b] = [...on.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }, zoom = f => { look.fov = clamp(f, 24, wideLens() + 8); };
   canvas.addEventListener('pointerdown', e => { stopSpin(); fly = null; tapped = on.size ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp }; on.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!look) return; canvas.setPointerCapture(e.pointerId); if (on.size === 2) wideAt = look.fov * gap(); });
   canvas.addEventListener('pointermove', e => {
-    if (e.pointerType === 'mouse' && !e.buttons) hover = e; const p = on.get(e.pointerId); if (!look || !p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (swing) return; if (on.size === 2) { zoom(wideAt / Math.max(gap(), 1)); return; } const s = cam.fov * Math.PI / 180 / innerHeight;
+    if (e.pointerType === 'mouse' && !e.buttons && !core.takes) hover = e; const p = on.get(e.pointerId); if (!look || !p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (swing) return; if (on.size === 2) { zoom(wideAt / Math.max(gap(), 1)); return; } const s = cam.fov * Math.PI / 180 / innerHeight;
     if (look.room) { if (look.way && Math.hypot(e.clientX - (tapped?.x ?? 0), e.clientY - (tapped?.y ?? 0)) > 9) look.way.yaw = undefined; look.yaw -= dx * s * 1.25; look.pitch = clamp(look.pitch + dy * s * 1.25, -1.25, 1.2); return; } look.yaw = look.mid + clamp(near(look.yaw - look.mid) - dx * s, -1.5, 1.5); look.pitch = clamp(look.pitch + dy * s, -1.1, .6); });
-  for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { const alone = on.size === 1; on.delete(e.pointerId); const click = n === 'pointerup' && alone && tapped && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 9 && e.timeStamp - tapped.t < 600; if (!on.size) tapped = null; if (!click || swing) return; if (look?.room) goTo(e); else if (!look) tap(e); });
+  for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { const alone = on.size === 1; on.delete(e.pointerId); const click = n === 'pointerup' && alone && tapped && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 9 && e.timeStamp - tapped.t < 600; if (!on.size) tapped = null; if (!click || swing) return; if (core.takes) { core.takes(e); return; }        // takes: the panel (tune.html) waits for a thing to be chosen
+    if (look?.room) goTo(e); else if (!look) tap(e); });
   canvas.addEventListener('pointerleave', () => { hover = null; towers.over(mode === 'tower' ? { ...pick, flat, strong: true } : null); }); canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });        // else the browser sends a click after the touch, and it hits what has just appeared under the finger
   canvas.addEventListener('wheel', e => { stopSpin(); fly = null; if (look && !swing) zoom(look.fov * Math.exp(e.deltaY * .0008)); }, { passive: true });
 

@@ -1,6 +1,6 @@
 // The shops on the ground floors: their windows and boards. One mesh for the whole district (street.py, "shops") with a shader of its own: inside the shader of the houses it made every wall slower.
-import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=b388887a';
-import { LINES } from './houses.js?v=b388887a';
+import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=8f9bd671';
+import { LINES } from './houses.js?v=8f9bd671';
 
 // Scenery one behind another, as on a stage. The pictures come from goods.js; GOODS: points across a sheet of 4 m
 const STAGE = `
@@ -30,13 +30,13 @@ vec3 signOf(int w, bool icon, vec2 q, vec2 h, vec3 board, float px, out vec3 e){
 
 export const SHOP_F = HEAD + LIGHT + LINES + STAGE + HAZE + `
 in vec3 vP; in vec2 vU; flat in vec3 vN; flat in vec4 vC; flat in vec2 vH; flat in int vK; out vec4 o;
-void main(){ vec3 N=normalize(vN), ray=vP-cameraPosition, c=vC.rgb*vC.rgb, e=vec3(0); float dist=length(ray), px=max(length(dFdx(vP)),length(dFdy(vP))), solid=1., r=.55, sp=.35; ray/=dist;
-  if(vK>=40) c=signOf(vK&7,vK>=48,vU,vH,c,px,e);
+void main(){ THING(T_SHOP) vec3 N=normalize(vN), ray=vP-cameraPosition, c=vC.rgb*vC.rgb, e=vec3(0); float dist=length(ray), px=max(length(dFdx(vP)),length(dFdy(vP))), solid=1., r=.55, sp=.35; ray/=dist;
+  if(vK>=40){ c=signOf(vK&7,vK>=48,vU,vH,c,px,e); c*=HUE*BRIGHT; e*=HUE*BRIGHT; }
   else if(vK>=30){      // a window. build.py, pane: frame and half the width of the shop, where in it this pane is, what is sold, the tone (odd: with a door)
     vec2 p=vU, h=vH; int code=int(vC.r*255.+.5), tone=int(vC.a*255.+.5); float near=1.-smoothstep(.05,.16,px), w=2.*h.x, off=vC.g*25.5-12.7, x=abs(p.x), y=vP.y-.16; bool door=(tone&1)==1; vec3 T=normalize(vec3(N.z,0.,-N.x)); c=frameOf(code%5)*mix(1.,.62,near);
     float m=max(line(min(h.x-x,h.y-abs(p.y)),.055,px),max(every(p.x+h.x,max(w/max(floor(w/2.3+.5),1.),1.),.035,px),line(abs(p.y-h.y+.9),.03,px))); if(door){ m=max(m,step(y,2.42)*max(max(line(abs(x-.98),.035,px),line(x,.030,px)),step(x,1.)*max(line(abs(y-2.40),.035,px),line(y,.12,px)))); m=max(m,line(abs(x-.10),.012,px)*step(abs(y-1.12),.30)*near); }
     solid=m; if(m<.995){ float nl=dot(N,uSunDir), sh=nl>0.?sunShadow(vP+N*.35,N):0., F=.045+.80*pow(1.-max(-dot(ray,N),0.),5.); vec4 s=shopOf(vec2(p.x+off,y),vec3(dot(ray,T),ray.y,dot(ray,N)),float(code/5)*.25,vP.y-p.y+h.y+.05,vC.b*255.-100.,float(tone/2)/127.,door?off:99.,px,dist);
       vec3 in_=s.rgb*(mix(uHorizon,uZenith,.5)*uAmb.x*.10+uSunCol*max(nl,0.)*sh*.03+mix(DAY,EVE*uWinGlow*.53,uLampOn))+s.a*vec3(1.,.86,.66)*mix(2.2,3.6,uLampOn); vec3 R=reflect(ray,normalize(N+T*.006*sin(p.y*2.1+float(tone))*near));
-      e=(in_*(1.-F)+across(R,vP)*F+uSunCol*ggx(N,-ray,uSunDir,.09,.05)*sh*1.4)*(1.-m); } r=.5; sp=.4; c*=m; }
+      e=(in_*(1.-F)+across(R,vP)*F+uSunCol*ggx(N,-ray,uSunDir,.09,.05)*sh*1.4)*(1.-m)*HUE*BRIGHT; } r=.5; sp=.4; c*=m; }
   if(solid>.004) c=lit(vP,Surf(c,N,r,sp,1.,0.,e)); else { float f=1.-exp(-dist*uFog*exp(-max(vP.y,0.)*.012)); c=mix(e,mix(hzn(ray),uVoid,.35),f); }      // clear glass needs no light of its own
   o=vec4(haze(c,vP),1.); }`;

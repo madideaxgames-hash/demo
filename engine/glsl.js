@@ -28,6 +28,17 @@ vec3 cell(vec2 x){ vec2 ip=floor(x),fp=fract(x); float f1=8.,f2=8.,id=0.;
 #endif
 `;
 
+// the words of paint.js, without meaning: nothing here can be changed
+export const NO_THINGS = `
+#define THING(t)
+#define DYE(c)
+#define GLOSS(r,s)
+#define MIRR(x) (x)
+#define HUE vec3(1.)
+#define BRIGHT 1.
+#define STRONG 1.
+#define SIZE 1.
+`;
 export const HEAD = `
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow; precision highp sampler3D;
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition;
@@ -40,7 +51,7 @@ uniform vec4 uSiteAx, uSiteR[2]; float inSite(vec2 p){ vec2 q=vec2(dot(p,uSiteAx
 // the seasons (season.js): uSnow snow, uFall autumn colours, uBare share of the leaves that are down, uPile how much fresh snow a snowfall has left on the roads
 #define SNOW vec3(.80,.845,.91)
 vec3 qrot(vec4 q, vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
-`;
+${NO_THINGS}`;
 
 export const LIGHT = NOISE + `
 uniform vec3 uSunDir, uSunCol, uZenith, uHorizon, uAway, uSunAt, uBounce, uVoid, uGlow; uniform float uClouds; uniform vec4 uTile, uTileAxis, uClear;      // uClear: the tint of the visible sky and of the far haze in clear air; w: how quickly the sky gets deeper upwards
