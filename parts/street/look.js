@@ -1,7 +1,7 @@
 // The shaders of the part "street": ground, water. (Houses: houses.js, the surroundings: ring.js.) All begin with HEAD + LIGHT of the engine, so sun, lamps, rain and seasons are the same everywhere.
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=c6dca9f5';
-import { ROADS } from './roads.js?v=c6dca9f5';
-import { SHINE } from './night.js?v=c6dca9f5';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=16a3e4d7';
+import { ROADS } from './roads.js?v=16a3e4d7';
+import { SHINE } from './night.js?v=16a3e4d7';
 
 // the frame of the site: u along the main road, v to the south; uAx: its axes in the world
 export const SITE = `uniform vec4 uAx; vec2 siteUV(vec3 p){ return vec2(dot(p.xz,uAx.xy),dot(p.xz,uAx.zw)); }
@@ -28,9 +28,9 @@ vec3 court(vec2 q, float px, float near){ vec2 p=q-uCourt.xy, a=abs(p); float X=
 export const GROUND_F = HEAD + LIGHT + SITE + TURF + ROADS + COURT + `
 in vec3 vP; flat in vec3 vN; flat in vec3 vC; flat in int vK; out vec4 o;
 void main(){ vec3 N=normalize(vN); vec2 q=siteUV(vP); float px=max(length(dFdx(q)),length(dFdy(q))), near=1.-smoothstep(.01,.05,px); vec3 c=vec3(.3), e=vec3(0); float r=.9, sp=.3, tr=0., hard=1., film=1.;
-  vec2 tu=tileUV(vP); vec4 m=any(greaterThan(abs(tu-.5),vec2(.499)))?vec4(0):texture(uMask,tu); Road w=Road(-1.,9.,0.,q.y); if(vK<=1) w=roadAt(q); float edge=w.edge;
-  if(vK==0){ c=asphalt(q,w,px,r); c*=mix(1.,.70+.42*vn(q*46.)+.24*step(.90,h1(floor(q*78.))),near*.75); }
-  else if(vK==1){ float w=smoothstep(.25,.50,fbm3(q*2.1)*.8+.2*vn(q*60.)); c=vec3(.70,.70,.68)*mix(.80,1.,w); r=.62; }
+  vec2 tu=tileUV(vP); vec4 m=any(greaterThan(abs(tu-.5),vec2(.499)))?vec4(0):texture(uMask,tu); Road w=Road(-1.,9.,0.,q.y,0.,99.); if(vK<=1) w=roadAt(q); float edge=w.edge; vec2 lean=vec2(0);
+  if(vK==0) c=asphalt(q,w,px,r,lean);
+  else if(vK==1){ c=asphalt(q,w,px,r,lean); float k=painted(q,w,px,r); c=mix(c,vec3(.66,.655,.63)*(.90+.14*fbm3(q*2.1)),k); r=mix(r,.62,k); lean*=1.-.6*k; }
   else if(vK==2||vK==16){ float j=smoothstep(.492,.499,abs(fract((abs(uAx.x)>0.?q.x+q.y:0.)/1.)-.5))*near; c=vec3(.42,.415,.40)*(.90+.16*vn(q*38.)*near+.06*fbm3(q*3.))*(1.-.45*j); r=.8; }
   else if(vK==3){ vec2 t=q/vec2(.90,.45); t.x+=.5*mod(floor(t.y),2.); vec2 i=floor(t), f=abs(fract(t)-.5)*vec2(.90,.45); float j=smoothstep(.0045,.0,min(.45-f.x,.225-f.y))*(1.-smoothstep(.004,.03,px)); vec3 k=mix(vec3(.375,.355,.325),vec3(.445,.425,.395),h1(i)); k=mix(k,vec3(.34,.335,.325),step(.86,h1(i+7.)));
     c=mix(vec3(.405,.385,.355),k,1.-smoothstep(.10,.5,px))*(.94+.10*fbm3(q*1.7)); c*=mix(1.,.93+.13*vn(q*52.),near)*(1.-.45*j); r=.70; sp=.35; }
@@ -50,7 +50,7 @@ void main(){ vec3 N=normalize(vN); vec2 q=siteUV(vP); float px=max(length(dFdx(q
   Surf s; float flat_=-1.;
   if(uSnow>.002){       // cleared roads and walks, white gardens
     if(vK<=1) flat_=roadSnow(q,w,px)*(vK==1?.5:1.); else if(vK==3||vK==5||vK==9||vK==4) flat_=walkSnow(q); else gSnow=vK==2||vK==16?.62:vK==8||vK==12?.6:1.08-.2*m.g; if(vK==10) gSnow*=smoothstep(-.60,-.35,vP.y); gSnow+=.26*uPile*(1.-gSnow); if(hard>.5){ c*=1.-.26*uSnow; r=mix(r,.45,uSnow*.6); sp=1.; } }
-  s=Surf(c,N,r,sp,ao,tr,e); if(flat_>=0.) snowy(s,cover(vP.xz,flat_,px,vK==0&&w.lane<0.&&w.mid<.5?.6:0.)*smoothstep(.30,.72,N.y));
+  if(lean.x!=0.) N=normalize(N+vec3(uAx.x,0.,uAx.y)*lean.x+vec3(uAx.z,0.,uAx.w)*lean.y); s=Surf(c,N,r,sp,ao,tr,e); if(flat_>=0.) snowy(s,cover(vP.xz,flat_,px,vK==0&&w.lane<0.&&w.mid<.5?.6:0.)*smoothstep(.30,.72,N.y));
   vec3 res=lit(vP,s);
   if(uWet>.004&&N.y>.6&&vP.y>-.2) res=wetRoad(res,vP,q,edge,vK<=1?.500:hard>.5?.56:.62,hard,mix(1.,.45,m.r),px);
   o=vec4(res,1.); }`;

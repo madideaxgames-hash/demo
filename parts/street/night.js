@@ -1,5 +1,5 @@
 // The night of the part "street": the light in the flats, the far lamps as points, the shine of the lamps on the lake, the church lit from below.
-import { HEAD } from '../../engine/glsl.js?v=c6dca9f5';
+import { HEAD } from '../../engine/glsl.js?v=16a3e4d7';
 
 // the light of a flat or a house: warm bulbs from 2400 to 4000 K, most about 2900 K, some rooms with one small lamp only. t, b, v: three random numbers of the window
 export const HOME = `

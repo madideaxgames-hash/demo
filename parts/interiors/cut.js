@@ -1,10 +1,10 @@
 // The open storey seen from above: every flat of it with walls cut at 1.5 m, floors, furniture. One flat type is one pair of meshes (rooms, things), copied to where core.flats says.
 // The two public storeys at the top are drawn the same way, each as one more type with one copy (halls.py).
-import * as T from '../../vendor/three.module.js?v=c6dca9f5';
-import { AIR, DEVELOP, EVE, FINISH_GLSL, HEAD, LAMPS, LIGHT, SKIN, SURFACE } from './look.js?v=c6dca9f5';
-import { FINISH } from './finish.js?v=c6dca9f5';
-import { OUTDOOR } from './data.js?v=c6dca9f5';
-import { MELT } from '../towers/shaders.js?v=c6dca9f5';
+import * as T from '../../vendor/three.module.js?v=16a3e4d7';
+import { AIR, DEVELOP, EVE, FINISH_GLSL, HEAD, LAMPS, LIGHT, SKIN, SURFACE } from './look.js?v=16a3e4d7';
+import { FINISH } from './finish.js?v=16a3e4d7';
+import { OUTDOOR } from './data.js?v=16a3e4d7';
+import { MELT } from '../towers/shaders.js?v=16a3e4d7';
 
 const HALLS = ['T1L', 'T2L'], hallsOf = ({ plan, site }) => plan.towers.flatMap((q, t) => q.storeys.flatMap((s, n) => { if (!HALLS.includes(s)) return []; const [x, z] = site.world(...q.at); return [{ id: s, kind: s, t, n, origin: [x, q.y[n], z], yaw: site.yaw }]; }));
 const LIFT = .014, MAX = 6, V3 = (...a) => new T.Vector3(...a), v = x => ({ value: x });        // over the screed of the towers; copies of a flat type at once

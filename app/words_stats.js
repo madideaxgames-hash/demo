@@ -1,6 +1,6 @@
 // The texts of the statistics (stats.html) in English, Russian and Kazakh; see lang.js.
-import { add, lang, locale, num, t } from '../engine/lang.js?v=c6dca9f5';
-import { COUNTRIES, DAYS, MONTHS } from '../engine/names_kk.js?v=c6dca9f5';
+import { add, lang, locale, num, t } from '../engine/lang.js?v=16a3e4d7';
+import { COUNTRIES, DAYS, MONTHS } from '../engine/names_kk.js?v=16a3e4d7';
 add({
   statistics: ['Statistics', 'Статистика', 'Статистика'], openCity: ['Open the 3D city', 'Открыть 3D-город', '3D қаланы ашу'], apartments: ['Apartments', 'Квартиры', 'Пәтерлер'], csv: ['Download for Excel', 'Скачать для Excel', 'Excel үшін жүктеп алу'], internet: ['On the internet', 'В интернете', 'Интернетте'],
   loading: ['Loading', 'Загрузка', 'Жүктелуде'], updated: ['Updated at {t}', 'Обновлено в {t}', 'Жаңартылған уақыты: {t}'],

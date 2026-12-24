@@ -1,6 +1,6 @@
 // What the pages say about a flat: its sides, what is seen from it, its plan as a picture with numbers, and what is sold. Nothing of the 3D is imported here: the table (crm.html) and the statistics (stats.html) use it, too.
-import { makeFlats } from '../engine/flats.js?v=c6dca9f5';
-import { list, t } from '../engine/lang.js?v=c6dca9f5';
+import { makeFlats } from '../engine/flats.js?v=16a3e4d7';
+import { list, t } from '../engine/lang.js?v=16a3e4d7';
 
 export const STATUS = ['available', 'reserved', 'sold'], BASE = new URL(`../projects/${globalThis.document?.querySelector('meta[name=project]')?.content ?? 'aphelion'}/`, import.meta.url);
 // for the pages without the 3D

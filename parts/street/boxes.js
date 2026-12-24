@@ -1,7 +1,7 @@
 // The rows of houses of the suburb: a box with a roof is two houses side by side, copied some two thousand times. The outline has a chimney on the wall between them and a dormer now and then; frames, sills, shutters, gutters, tiles and lamps are drawn here by formula.
 // What a pair looks like follows from its size and its random number. Every line fades into its mean colour when it gets thinner than a point of the screen, so nothing flickers.
-import { HEAD, LIGHT, WINDOW, HAZE } from '../../engine/glsl.js?v=c6dca9f5';
-import { LINES } from './houses.js?v=c6dca9f5';
+import { HEAD, LIGHT, WINDOW, HAZE } from '../../engine/glsl.js?v=16a3e4d7';
+import { LINES } from './houses.js?v=16a3e4d7';
 
 // aW, what a corner belongs to: 0 wall front and back, 1 wall at the ends, 2 roof, 3 and 4 sides of the chimney, 5 its top, 6 front of a dormer, 7 its cheeks, 8 its top. iA: x, z, turn, y; iS: width, depth, height, rise of the roof; iC: colour of the wall, roof (1 dark, 2 red) + random number
 const place = `

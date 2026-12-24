@@ -1,5 +1,5 @@
 // Many copies of one model, each drawn with the level of detail its distance asks for. Row of a copy: 12 numbers, iA iS iC of solid.js.
-import * as T from '../vendor/three.module.js?v=c6dca9f5';
+import * as T from '../vendor/three.module.js?v=16a3e4d7';
 export const ROW = 12, ROWS = [['iA', 4, 0], ['iS', 4, 4], ['iC', 4, 8]];
 // copies n numbers without a new object: thousands of them in a frame would make the browser stop to clean up
 export const copy = (to, i, from, o, n = ROW) => { for (let k = 0; k < n; k++) to[i + k] = from[o + k]; };

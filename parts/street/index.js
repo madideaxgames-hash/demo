@@ -1,14 +1,14 @@
 // The part "street": everything outside the complex: ground, roads, the avenue, lamps, signals, houses, the lake, the surroundings up to the haze.
 // Data: street.py -> assets/street.json, .bin. Heights: carriageways 0, walks and lawns 0.12, the lake -0.55.
-import { GROUND_V, GROUND_F, WATER_F } from './look.js?v=c6dca9f5';
-import { BULB_V, BULB_F } from './look.js?v=c6dca9f5';
-import { HOUSE_V, HOUSE_F, CLEAR_F } from './houses.js?v=c6dca9f5';
-import { buildRing } from './ring.js?v=c6dca9f5';
-import { goods } from './goods.js?v=c6dca9f5';
-import { SHOP_F } from './shops.js?v=c6dca9f5';
-import { standIns } from './standin.js?v=c6dca9f5';
-import { HEAD } from '../../engine/glsl.js?v=c6dca9f5';
-import { SHINES } from './night.js?v=c6dca9f5';
+import { GROUND_V, GROUND_F, WATER_F } from './look.js?v=16a3e4d7';
+import { BULB_V, BULB_F } from './look.js?v=16a3e4d7';
+import { HOUSE_V, HOUSE_F, CLEAR_F } from './houses.js?v=16a3e4d7';
+import { buildRing } from './ring.js?v=16a3e4d7';
+import { goods } from './goods.js?v=16a3e4d7';
+import { SHOP_F } from './shops.js?v=16a3e4d7';
+import { standIns } from './standin.js?v=16a3e4d7';
+import { HEAD } from '../../engine/glsl.js?v=16a3e4d7';
+import { SHINES } from './night.js?v=16a3e4d7';
 const v = x => ({ value: x });
 
 // the box of what the mirror of the water shows of a box: the same one upside down below the water
@@ -41,11 +41,12 @@ function shines({ lights }, { uShineP, uShineC, uShines }, water) {
     best.forEach(({ l }, i) => { const m = Math.max(...l.c), k = 230 * Math.max(m / 20, .5) ** .3; uShineP.value[i].set(l.p[0], Math.max(l.p[1], 1.9), l.p[2], 260); uShineC.value[i].set(l.c[0] / m * k, l.c[1] / m * k * .84, l.c[2] / m * k * .62); }); uShines.value = best.length; }; }
 
 // the files this part asks for at the start; the page fetches those of all parts side by side ('*': a picture)
-export const files = () => ['assets/street.json', 'assets/street.bin', 'assets/street_mask.webp*', 'assets/street_cover.webp*', 'assets/street_light.webp*', 'assets/street_country.webp*'];
+export const files = lite => ['assets/street.json', 'assets/street.bin', 'assets/street_mask.webp*', 'assets/street_cover.webp*', 'assets/street_light.webp*', 'assets/street_country.webp*', `assets/street_asphalt${lite ? '_s' : ''}.webp*`, `assets/street_wear${lite ? '_s' : ''}.webp*`];
 
 export async function build(core, { studio = false } = {}) {
   const { T, main, refl, ground, shSt, u, mk, site } = core, sheets = core.lite ? 256 : 512, data = core.load('street'), wares = v(await goods(core, sheets)), pack = await data, R = pack.roads, steps = [], ring = ringRows(pack.arr('ringTrees'));
   const y = site.yaw, ax = v(new T.Vector4(Math.cos(y), -Math.sin(y), Math.sin(y), Math.cos(y))), P = pack.place, common = { uAx: ax, uRoad: v(new T.Vector4(...P.road)), uAve: v(new T.Vector2(...P.avenue)), uBend: v(P.bend), uShineP: v(Array.from({ length: SHINES }, () => new T.Vector4())), uShineC: v(Array.from({ length: SHINES }, () => new T.Vector3())), uShines: v(0) }, church = { uChurch: v(P.church.map(q => new T.Vector2(...q))) };
+  { const t = core.lite ? '_s' : '', o = { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: core.lite ? 4 : 8 }, [a, b] = await Promise.all([`street_asphalt${t}.webp`, `street_wear${t}.webp`].map(f => core.texture(f, o))); common.uStone = v(a); common.uWear = v(b); }
   u.uMask.value = await core.texture('street_mask.webp', { minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true });
 
   const lake = new T.Box3().setFromBufferAttribute(pack.geo('water').attributes.position);

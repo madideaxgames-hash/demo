@@ -1,7 +1,7 @@
 // The houses: one shader for walls, roofs and panes. What a face is made of comes with the vertex (build.py, KIND); 30 and more: a pane, whose frames, room, curtains and reflections are drawn here.
-import { HEAD, LIGHT, WINDOW, HAZE } from '../../engine/glsl.js?v=c6dca9f5';
-import { SURFACES } from '../../engine/solid.js?v=c6dca9f5';
-import { HOME } from './night.js?v=c6dca9f5';
+import { HEAD, LIGHT, WINDOW, HAZE } from '../../engine/glsl.js?v=16a3e4d7';
+import { SURFACES } from '../../engine/solid.js?v=16a3e4d7';
+import { HOME } from './night.js?v=16a3e4d7';
 
 export const HOUSE_V = HEAD + `
 in vec3 position; in vec4 aN, aC; in vec2 uv; out vec3 vP; out vec2 vU; flat out vec3 vN; flat out vec4 vC; flat out vec2 vH; flat out int vK;
@@ -63,7 +63,7 @@ void main(){ vec3 N=normalize(vN); float px=max(length(dFdx(vP)),length(dFdy(vP)
   else if(vK==22){ float t=q.x/.12, i=floor(t), d=min(fract(t),1.-fract(t))*.12; c*=mix(1.,(.80+.40*h1(vec2(i,floor(q.y/2.9+h1(vec2(i,5.))))))*(1.+.18*(fbm3(vec2(q.x*24.,q.y*1.1+i))-.5)),1.-smoothstep(.04,.16,px)); c*=1.-.62*mix(line(d,.006,px),.10,smoothstep(.05,.12,px)); r=.78; sp=.2; }
   else if(vK==23){ vec2 g=vec2(every(q.x,.172,.0018,px),every(q.y,.172,.0018,px)); float f=max(every(q.x,1.08,.022,px),every(q.y,1.72,.022,px)); c=mix(vec3(.012,.017,.040),vec3(.20,.21,.23),max(g.x,g.y)*.5); c=mix(c,vec3(.30),f); r=.10; sp=1.; }
   else if(vK==24){ float n=fbm3(vP.xz*.7), k=vn(vP.xz*9.); c=mix(c*(.75+.7*n),vec3(.27,.175,.070),smoothstep(.36,.66,fbm3(vP.xz*.33+7.))*.75); c=mix(c,vec3(.17,.085,.045),smoothstep(.58,.74,fbm3(vP.xz*.9+17.))*.4); c*=grain(vP.xz,px,.7)*mix(1.,.7+.6*k,near); c=mix(c,vec3(.21,.15,.06),uFall*.45); r=1.; sp=.05; tr=.2; }
-  else if(vK==25){ c*=vec3(.97,.875,.80)*(.76+.42*fbm3(vP.xz*.35))*grain(vP.xz,px,.85); c*=1.-.16*smoothstep(.52,.70,fbm3(vP.xz*.13+3.)); c*=mix(1.,.72+.5*vn(vP.xz*38.),near); r=.95; sp=.06; }      // gravel: warm grey, darker where water stood
+  else if(vK==25){ c*=vec3(.97,.875,.80)*(.80+.34*fbm3(vP.xz*.35))*grain(vP.xz,px,.30); c*=1.-.16*smoothstep(.52,.70,fbm3(vP.xz*.13+3.)); c*=mix(1.,.62+.42*vn(vP.xz*38.)+.34*vn(vP.xz*91.),near); r=.95; sp=.06; }      // gravel: warm grey, darker where water stood
   else if(vK==26){ if(N.y>.5) q=vP.xz; float fine=1.-smoothstep(.006,.030,px); vec3 l=cell(q*19.+N.xz*3.); float n=fbm3(q*1.6+3.); c*=.70+.65*n; c*=mix(1.,.60+.80*vn(q*6.5),near); c*=mix(1.,.50+1.0*l.z*smoothstep(.75,.15,l.x)+.12,fine); float side=step(N.y,.9); N=normalize(N+(1.-.85*uSnow)*(near*.45*(vec3(vn(q*8.),vn(q*7.+3.),vn(q*9.+7.))-.5)+fine*.5*(vec3(l.z,fract(l.z*3.),fract(l.z*7.))-.5))); ao*=mix(.55,1.,smoothstep(.1,.9,vP.y))*mix(.8,1.,n); c=mix(c,vec3(.13,.095,.040)*(.7+.6*n),uFall*.24); c=mix(c,SNOW*.8,.30*uSnow*side*smoothstep(.40,.80,n)*smoothstep(.2,1.,vP.y)); r=.75; sp=.12; tr=.45; ground=1.; }
   if(N.y<.5) c*=ground; e+=flood(c,N,vP); o=vec4(AIR(lit(vP,Surf(c,N,r,sp,ao,tr,e))),1.); }`;
 

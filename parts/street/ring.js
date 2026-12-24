@@ -1,11 +1,11 @@
 // The surroundings, drawn as cheaply as they can be: ground, streets, houses (boxes.js), the lamps as spots of light.
-import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=c6dca9f5';
-import { TURF, SITE, WATER_F } from './look.js?v=c6dca9f5';
-import { ROADS } from './roads.js?v=c6dca9f5';
-import { BOX_V, BOX_F, BOX_SHADOW_V, boxShape } from './boxes.js?v=c6dca9f5';
-import { country, FIELDS } from './country.js?v=c6dca9f5';
-import { SPARK_V, SPARK_F } from './night.js?v=c6dca9f5';
-import { under } from './index.js?v=c6dca9f5';
+import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=16a3e4d7';
+import { TURF, SITE, WATER_F } from './look.js?v=16a3e4d7';
+import { ROADS } from './roads.js?v=16a3e4d7';
+import { BOX_V, BOX_F, BOX_SHADOW_V, boxShape } from './boxes.js?v=16a3e4d7';
+import { country, FIELDS } from './country.js?v=16a3e4d7';
+import { SPARK_V, SPARK_F } from './night.js?v=16a3e4d7';
+import { under } from './index.js?v=16a3e4d7';
 const v = x => ({ value: x });
 
 const LAND_V = HEAD + `in vec3 position; in vec4 aN, aC; uniform float uLift; out vec3 vP; flat out int vK; out vec2 vT; void main(){ vP=position; vK=int(aN.w+.5); vT=aC.ra; vec4 v=viewMatrix*vec4(position,1.); v.xyz*=1.-uLift; gl_Position=projectionMatrix*v; }`;
@@ -21,8 +21,8 @@ void main(){ vec2 q=siteUV(vP), pq=fwidth(q); float px=max(length(dFdx(q)),lengt
   if(vK==7){ tr=0.; c=mix(vec3(.05,.08,.024),vec3(.10,.13,.05),fbm3(q*.11)); r=.86; sp=.25; }
   Surf s=Surf(c,vec3(0,1,0),r,sp,1.,tr,vec3(0)); gSnow=1.08; float edge=9.;
   if(vK<6){       // roads and walks by the same formulas as on the fine ground, so that no edge is seen between them
-    Road w=Road(-1.,9.,0.,q.y); if(vK<=1) w=roadAt(q); edge=w.edge; s.trans=0.; s.spec=.3; s.rough=.8;
-    if(vK==0){ s.alb=asphalt(q,w,px,s.rough);
+    Road w=Road(-1.,9.,0.,q.y,0.,99.); vec2 lean; if(vK<=1) w=roadAt(q); edge=w.edge; s.trans=0.; s.spec=.3; s.rough=.8;
+    if(vK==0){ s.alb=asphalt(q,w,px,s.rough,lean);
       if(w.lane>=0.&&dot(vP.xz,vP.xz)>220900.){ float a=w.lane*uAve.y, p=abs(q.y-uRoad.x)<9.?pq.y:pq.x; s.alb=mix(s.alb,vec3(.62),line(abs(a-uAve.y-.05),.06,p)*mix(step(fract(w.al/8.),.375),.375,smoothstep(.4,2.,px))+(abs(q.y-uRoad.x)<9.?line(abs(a-.14),.06,p):0.)); } }      // the paint behind 470 m, where there are no faces for it any more
     else s.alb=vK==1?vec3(.63,.63,.61):vK==5?vec3(.245,.080,.050)*(.90+.18*fbm3(q*.7)):vec3(.405,.385,.355)*(.94+.10*fbm3(q*1.7));
     s.alb*=1.-.25*m.r; if(uFall>.002) s.alb=litter(s.alb,q,vK==0?.03+.30*smoothstep(1.3,.1,edge):vK==1?.02:.07,px);

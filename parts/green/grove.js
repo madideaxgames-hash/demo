@@ -1,10 +1,10 @@
 // Draws the plants of plants.js: for every copy the list of triangles that is long enough for its distance. The shader does the soft change itself.
-import * as T from '../../vendor/three.module.js?v=c6dca9f5';
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=c6dca9f5';
-import { ROW, ROWS, copy } from '../../engine/field.js?v=c6dca9f5';
-import { V, F, F_LITE, F_DEPTH, KINDS, BARK, PLANTS, KEEPS, SWAP } from './plants.js?v=c6dca9f5';
-import { Far, swapAt } from './far.js?v=c6dca9f5';
-import { lifted } from './lift.js?v=c6dca9f5';
+import * as T from '../../vendor/three.module.js?v=16a3e4d7';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=16a3e4d7';
+import { ROW, ROWS, copy } from '../../engine/field.js?v=16a3e4d7';
+import { V, F, F_LITE, F_DEPTH, KINDS, BARK, PLANTS, KEEPS, SWAP } from './plants.js?v=16a3e4d7';
+import { Far, swapAt } from './far.js?v=16a3e4d7';
+import { lifted } from './lift.js?v=16a3e4d7';
 
 const SHADOW = .17, SHADOW_LITE = .062, MIRROR = .062, v = x => ({ value: x }), v4 = a => new T.Vector4(...a);
 export async function leafPicture(core, lite) {

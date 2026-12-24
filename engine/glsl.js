@@ -207,7 +207,7 @@ float caustics(vec2 p, float px){ float t=uTime*.45; vec2 a=p*1.25+vec2(sin(p.y*
   vec3 c=cell(a), d=cell(b); float w=.20+px*2.; float s=smoothstep(w,0.,c.y-c.x)*.75+smoothstep(w*1.1,0.,d.y-d.x)*.5; return mix(s,.30,clamp(px*3.,0.,1.)); }
 vec3 pool(vec2 q, vec2 h, vec3 P, vec4 ax){
   const float RIM=.13, DEEP=1.5, SHELF=.42; vec3 W=P-cameraPosition; float dist=length(W); W/=dist; float px=max(length(dFdx(q)),length(dFdy(q)));
-  vec3 d=vec3(dot(W.xz,ax.xy),min(W.y,-.03),dot(W.xz,ax.zw)), sun=refract(-vec3(dot(uSunDir.xz,ax.xy),max(uSunDir.y,.05),dot(uSunDir.xz,ax.zw)),vec3(0.,1.,0.),.752), amb=mix(uHorizon,uZenith,.55)*uAmb.x*.62;
+  vec3 d=vec3(dot(W.xz,ax.xy),min(W.y,-.03),dot(W.xz,ax.zw)), sun=refract(-vec3(dot(uSunDir.xz,ax.xy),max(uSunDir.y,.05),dot(uSunDir.xz,ax.zw)),vec3(0.,1.,0.),.752), amb=mix(uHorizon,uZenith,.55)*uAmb.x*.62*mix(vec3(1.05,1.12,.90),vec3(1.),uNight);
   vec2 s=q+d.xz*(RIM/-d.y), k2; vec3 H, N, r=d; float k=0.; bool dry=any(greaterThan(abs(s),h)); vec3 n=vec3(0.,1.,0.);
   if(dry){ k2=(sign(d.xz)*h-q)/(d.xz+1e-5); k=min(k2.x,k2.y); H=vec3(q.x,RIM,q.y)+d*k; N=k2.x<k2.y?vec3(-sign(d.x),0.,0.):vec3(0.,0.,-sign(d.z)); }        // the wall above the water
   else { float t=uTime, f=1.-clamp(px*5.,0.,1.); vec2 g=.020*vec2(cos(s.x*2.3+s.y*1.1+t*1.5)+.7*cos(s.x*4.1-s.y*2.9-t*2.1),cos(s.y*2.7-s.x*1.3+t*1.3)+.7*cos(s.y*4.7+s.x*3.1+t*2.4))+f*.05*(vec2(vn(s*5.+vec2(t*.9,0.)),vn(s*5.+vec2(7.,-t*.8)))-.5)+drops(P.xz,px)*.7;
@@ -218,9 +218,9 @@ vec3 pool(vec2 q, vec2 h, vec3 P, vec4 ax){
   vec2 m=(abs(N.y)>.5?H.xz:abs(N.x)>.5?H.zy:H.xy)/.12; vec2 j=abs(fract(m)-.5); float tp=px*(1.+k*.3)/.12, line=smoothstep(.40,.47,max(j.x,j.y))*(1.-clamp(tp*1.6,0.,1.)), id=mix(h1(floor(m)),.5,clamp(tp*.9,0.,1.));
   vec3 alb=mix(vec3(.36,.62,.66),vec3(.58,.76,.76),id); if(abs(N.y)<.5&&H.y>-.16) alb=mix(vec3(.05,.17,.27),vec3(.10,.30,.42),id); alb=mix(alb,vec3(.66,.70,.68),line*.6);
   float deep=max(-H.y,0.); vec2 en=H.xz-sun.xz*(H.y/sun.y); vec2 ed=h-abs(en); float in_=smoothstep(-.03,.05,min(ed.x,ed.y)); vec3 Q=vec3(P.x,P.y,P.z); Q.xz+=ax.xy*(en.x-q.x)+ax.zw*(en.y-q.y);
-  float sh=sunShadow(Q,vec3(0.,1.,0.))*in_, ca=dry?.3:caustics(en*vec2(1.)+H.y*.35,px*(1.+k*.2)); vec3 E=uSunCol*sh*max(dot(N,-sun),0.)*mix(1.,.75+.78*ca,smoothstep(0.,.5,deep))+amb*(abs(N.y)>.5?1.:.72)*mix(1.,.8,deep/DEEP);
+  float sh=sunShadow(Q,vec3(0.,1.,0.))*in_, ca=dry?.3:caustics(en*vec2(1.)+H.y*.35,px*(1.+k*.2)); vec3 E=uSunCol*sh*mix(1.,.30,uNight)*max(dot(N,-sun),0.)*mix(1.,.75+.78*ca,smoothstep(0.,.5,deep))+amb*(abs(N.y)>.5?1.:.72)*mix(1.,.8,deep/DEEP);
   // lamps in the long wall
-  vec3 lamp=vec3(0.); if(uLampOn>.004){ if(h.x<100.) for(int i=-1;i<=1;i++){ vec3 L=vec3(float(i)*h.x*.62,-.62,h.y-.04)-H; float l2=dot(L,L); lamp+=mix(vec3(.62,.95,1.),vec3(.60,1.12,.98),uNight)*(max(dot(N,L)/sqrt(l2+.01),0.)*2.4+.45)/(l2+.35); if(!dry) lamp+=vec3(3.2,4.4,4.6)*smoothstep(.13,.08,sqrt(l2)); } else lamp=vec3(.62,.95,1.)*.8; lamp*=uLampOn*(.66+.38*ca)*mix(.62,.95,uNight); }
+  vec3 lamp=vec3(0.); if(uLampOn>.004){ if(h.x<100.) for(int i=-1;i<=1;i++){ vec3 L=vec3(float(i)*h.x*.62,-.62,h.y-.04)-H; float l2=dot(L,L); lamp+=mix(vec3(.62,.95,1.),vec3(.60,1.12,.98),uNight)*(max(dot(N,L)/sqrt(l2+.01),0.)*2.4+.45)/(l2+.35); if(!dry) lamp+=vec3(3.2,4.4,4.6)*smoothstep(.13,.08,sqrt(l2)); } else lamp=vec3(.62,.95,1.)*.8; lamp*=uLampOn*(.62+.46*ca)*mix(.62,1.30,uNight); }
   vec3 path=exp(-(k+deep*.9)*vec3(.50,.085,.050)), c=alb*(E+lamp); if(dry) c=alb*(E+lamp*.25); else { c=c*path+vec3(.006,.085,.115)*(1.-exp(-k*.55))*(amb*1.3+uSunCol*max(uSunDir.y,0.)*sh*.28+lamp*.9);
     vec3 R=reflect(d,n); R.y=abs(R.y); R=vec3(ax.x*R.x+ax.z*R.z,R.y,ax.y*R.x+ax.w*R.z); float F=.02+.98*pow(1.-max(dot(-d,n),0.),5.), sd=max(dot(R,uSunDir),0.); c=mix(c,skyCol(R),min(F*1.25,.85))+uSunCol*(1.-uRain)*sh*(pow(sd,700.)*3.+pow(sd,90.)*.12); }
   return mix(c,mix(hzn(W),uVoid,.35),1.-exp(-dist*uFog*exp(-max(P.y,0.)*.012))); }

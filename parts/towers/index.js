@@ -1,7 +1,7 @@
 // The two towers with their podium. The storeys are copies of two modules (T1, T2), everything that exists once lies in u0, u1 (towers.py says what is where).
 // A tower is opened by lifting everything over the chosen storey: it rises as one block and melts away on the way. The chosen storey is cut 2.7 m over its floor: the shaders clamp every vertex of a block to its level planes (shaders.js, PLACE).
-import { SOLID_V, SOLID_F, GLASS_V, PANE_F, RAIL_V, RAIL_F, DEPTH_V, LOOK } from './shaders.js?v=c6dca9f5';
-import { DEPTH } from '../../engine/solid.js?v=c6dca9f5';
+import { SOLID_V, SOLID_F, GLASS_V, PANE_F, RAIL_V, RAIL_F, DEPTH_V, LOOK } from './shaders.js?v=16a3e4d7';
+import { DEPTH } from '../../engine/solid.js?v=16a3e4d7';
 
 const OFF = 1e5, BAND = .60, UP = 16, EASE = 8, FADE = .35, BLOCKS = 4;        // no plane; how far the ribbon hangs under its floor; how high a block rises, m; how quickly (1/s); seconds in which a tower in the way melts; blocks of a tower the shaders know
 const ROWS = [['iA', 4, 0], ['iB', 4, 4]], S = 8, sat = x => Math.min(Math.max(x, 0), 1), soft = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -19,15 +19,16 @@ function pools(T, lamps, n) {
 }
 
 // the files this part asks for at the start; the page fetches those of all parts side by side ('*': a picture)
-export const files = () => ['assets/towers.json', 'assets/towers.bin'];
+export const files = lite => ['assets/towers.json', 'assets/towers.bin', 'assets/rooms.json', `assets/rooms_colour${lite ? '_s' : ''}.webp*`, `assets/rooms_light${lite ? '_s' : ''}.webp*`];
 export async function build(core, o = {}) {
   const { T, plan, site, lite, u, main, refl, shSt, shFar, twin } = core, pack = await core.load('towers'), v = x => ({ value: x }), P = pack.towers, H = plan.storey, ax = [Math.cos(plan.site.angle), Math.sin(plan.site.angle)];
   const towers = plan.towers.map((q, t) => { const [x, z] = site.world(...q.at), last = P[t].y.length - 1, end = t ? 69.2 : 86.6; return { t, x, z, top: end, y: P[t].y, last, names: P[t].storeys, k: new Float64Array(last + 2), s: new Float64Array(last + 2), blocks: [], open: [], gone: 0, bare: 0, blocked: false }; });        // k: 0 in its place .. 1 lifted and gone, for each storey and the crown; s: its speed; drawn: k when the shadow map was drawn
 
   // ---------------------------------------------------------------- shaders
-  const mirrored = [], glassU = core.glass(towers.map(q => ({ x: q.x, z: q.z, top: q.top })), mirrored), lamp = pools(T, pack.lamps, lite ? 256 : 512), rooms = pack.rooms.flatMap(r => [new T.Vector4(...r.slice(0, 4)), new T.Vector4(r[4], r[5], r[6], r[7])]);
-  const four = (a, b, c, d) => Array.from({ length: 2 * BLOCKS }, () => new T.Vector4(a, b, c, d)), block = four(-OFF, OFF, 0, 0), edge = four(0, 99, 0, 0), uni = { uAx: v(new T.Vector4(ax[0], ax[1], -ax[1], ax[0])), uBlock: v(block), uEdge: v(edge), uFloor: v(new T.Vector4(plan.first, H, 0, 0)), uGone: v(new T.Vector2()), uOnly: core.around.only, uLitK: v(1), uRoom: v(rooms), uCoat: v(new T.Vector4(.36, .6, .24, .40)), uOver: v(new T.Vector4()), uOverC: v(new T.Vector2()), uPools: v(lamp.t), uPoolAt: v(lamp.at), ...glassU };
-  const def = { ROOMS2: rooms.length }, mk = (a, b, d, o) => core.def({ ...def, ...d }, core.mk(a, b, uni, o)), clear = { side: T.DoubleSide, transparent: true, depthWrite: false, premultipliedAlpha: true };
+  const mirrored = [], glassU = core.glass(towers.map(q => ({ x: q.x, z: q.z, top: q.top })), mirrored), lamp = pools(T, pack.lamps, lite ? 256 : 512), tail = lite ? '_s' : '', still = { minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 1 }, [photo, colour, light] = await Promise.all([core.json('assets/rooms.json'), core.texture(`rooms_colour${tail}.webp`, still), core.texture(`rooms_light${tail}.webp`, still)]),
+    rooms = pack.rooms.flatMap((r, i) => { const [a, b] = photo.rooms[i] ?? [-1, -1]; return [new T.Vector4(...r.slice(0, 4)), new T.Vector4(r[4] + 16 * (a + 1) + 1024 * (b + 1), r[5], r[6], r[7])]; });        // which pictures of furnished rooms stand behind the glass (tools/rooms.py)
+  const four = (a, b, c, d) => Array.from({ length: 2 * BLOCKS }, () => new T.Vector4(a, b, c, d)), block = four(-OFF, OFF, 0, 0), edge = four(0, 99, 0, 0), uni = { uAx: v(new T.Vector4(ax[0], ax[1], -ax[1], ax[0])), uBlock: v(block), uEdge: v(edge), uFloor: v(new T.Vector4(plan.first, H, 0, 0)), uGone: v(new T.Vector2()), uOnly: core.around.only, uLitK: v(1), uRoom: v(rooms), uRoomC: v(colour), uRoomL: v(light), uRoomG: v(new T.Vector2(photo.cols, photo.rows)), uCell: v(photo.cells.map(c => new T.Vector4(...c))), uCoat: v(new T.Vector4(.36, .6, .24, .40)), uOver: v(new T.Vector4()), uOverC: v(new T.Vector2()), uPools: v(lamp.t), uPoolAt: v(lamp.at), ...glassU };
+  const def = { ROOMS2: rooms.length, CELLS: photo.cells.length }, mk = (a, b, d, o) => core.def({ ...def, ...d }, core.mk(a, b, uni, o)), clear = { side: T.DoubleSide, transparent: true, depthWrite: false, premultipliedAlpha: true };
   const M = { solid: mk(SOLID_V, SOLID_F), solidFade: mk(SOLID_V, SOLID_F, { FADE: 1 }), pane: mk(GLASS_V, PANE_F), paneFade: mk(GLASS_V, PANE_F, { FADE: 1 }), paneAlone: mk(GLASS_V, PANE_F, { ALONE: 1 }), rail: mk(RAIL_V, RAIL_F, {}, clear), clear: mk(GLASS_V, RAIL_F, { CLEAR: 1 }, clear), depth: mk(DEPTH_V, DEPTH, {}, { side: T.DoubleSide }), depthPane: mk(DEPTH_V, DEPTH, { GLASS: 1 }, { side: T.DoubleSide }) };
 
   // ---------------------------------------------------------------- what is drawn
