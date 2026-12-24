@@ -1,7 +1,7 @@
 // The houses: one shader for walls, roofs and panes. What a face is made of comes with the vertex (build.py, KIND); 30 and more: a pane, whose frames, room, curtains and reflections are drawn here.
-import { HEAD, LIGHT, WINDOW, HAZE } from '../../engine/glsl.js?v=52d64ef6';
-import { SURFACES } from '../../engine/solid.js?v=52d64ef6';
-import { HOME } from './night.js?v=52d64ef6';
+import { HEAD, LIGHT, WINDOW, HAZE } from '../../engine/glsl.js?v=d5f84a43';
+import { SURFACES } from '../../engine/solid.js?v=d5f84a43';
+import { HOME } from './night.js?v=d5f84a43';
 
 export const HOUSE_V = HEAD + `
 in vec3 position; in vec4 aN, aC; in vec2 uv; out vec3 vP; out vec2 vU; flat out vec3 vN; flat out vec4 vC; flat out vec2 vH; flat out int vK;

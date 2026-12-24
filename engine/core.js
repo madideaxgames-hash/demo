@@ -1,23 +1,23 @@
 // The heart of every page: the drawing card, the uniforms all materials share, the scenes, sky, sun, lamps, seasons, rain, shadows and the frame.
 // It knows nothing about a project. The parts of a scene (parts/<name>/index.js) are built with it: build(core, options).
-import * as T from '../vendor/three.module.js?v=52d64ef6';
-import { OrbitControls } from '../vendor/OrbitControls.js?v=52d64ef6';
-import { makeMaterials } from './materials.js?v=52d64ef6';
-import { Pipeline } from './pipeline.js?v=52d64ef6';
-import { clockOf, setTime, sunOf } from './light.js?v=52d64ef6';
-import { unpack } from './knobs.js?v=52d64ef6';
-import { makeTune } from './tune.js?v=52d64ef6';
-import { makePaint, makePicker } from './paint.js?v=52d64ef6';
-import { known, put } from './pictures.js?v=52d64ef6';
-import { bakeSky } from './skylight.js?v=52d64ef6';
-import { isLite, bakeNoise, breath } from './lite.js?v=52d64ef6';
-import { Season, NAMES, makeAir } from './season.js?v=52d64ef6';
-import { Around } from './around.js?v=52d64ef6';
-import { bytes, early, json, loadPack, picture } from './pack.js?v=52d64ef6';
-import { makeFlats } from './flats.js?v=52d64ef6';
-import { honest } from './honest.js?v=52d64ef6';
-import { Field, ROW, ROWS, row } from './field.js?v=52d64ef6';
-import { SOLID_V, SOLID_F, DEPTH, KIND } from './solid.js?v=52d64ef6';
+import * as T from '../vendor/three.module.js?v=d5f84a43';
+import { OrbitControls } from '../vendor/OrbitControls.js?v=d5f84a43';
+import { makeMaterials } from './materials.js?v=d5f84a43';
+import { Pipeline } from './pipeline.js?v=d5f84a43';
+import { clockOf, setTime, sunOf } from './light.js?v=d5f84a43';
+import { unpack } from './knobs.js?v=d5f84a43';
+import { makeTune } from './tune.js?v=d5f84a43';
+import { makePaint, makePicker } from './paint.js?v=d5f84a43';
+import { known, put } from './pictures.js?v=d5f84a43';
+import { bakeSky } from './skylight.js?v=d5f84a43';
+import { isLite, bakeNoise, breath } from './lite.js?v=d5f84a43';
+import { Season, NAMES, makeAir } from './season.js?v=d5f84a43';
+import { Around } from './around.js?v=d5f84a43';
+import { bytes, early, json, loadPack, picture } from './pack.js?v=d5f84a43';
+import { makeFlats } from './flats.js?v=d5f84a43';
+import { honest } from './honest.js?v=d5f84a43';
+import { Field, ROW, ROWS, row } from './field.js?v=d5f84a43';
+import { SOLID_V, SOLID_F, DEPTH, KIND } from './solid.js?v=d5f84a43';
 export { T, Field, ROW, ROWS, row, KIND };
 
 // a box as geometry for solid.js: size, middle, kind, linear colour

@@ -1,8 +1,8 @@
 // Everything that grows. A plant is one list of pieces (leaf cards, blades, branches) with a rank 0..1; the further away a copy stands, the shorter the first part
 // of the list that is drawn, and the pieces that stay get larger in the same measure (uPl, keep in the shader). So there are no levels that could jump:
 // the lists of triangles below (levels) only leave out what the shader has already shrunk to nothing.
-import * as T from '../../vendor/three.module.js?v=52d64ef6';
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=52d64ef6';
+import * as T from '../../vendor/three.module.js?v=d5f84a43';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=d5f84a43';
 
 const { sin, cos, PI, max, min, hypot, round, sqrt, floor, abs, exp } = Math, mix = (a, b, t) => a + (b - a) * t, sat = x => min(max(x, 0), 1);
 export const random = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

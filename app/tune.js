@@ -1,12 +1,12 @@
 // The panel of the light and the colours (tune.html). The city beside it is the site itself in a frame; the panel only hands it settings (core.tune) and turns its clock. Nothing here changes the site for others:
 // a variant is a text in a link (engine/knobs.js), a set with a name lies in the user's table (or, without its key, in this browser), and the usual light of the site is projects/<project>/look.json.
-import './words_tune.js?v=52d64ef6';
-import { KNOBS, SETS, TIMES, clean, pack, unpack, usual } from '../engine/knobs.js?v=52d64ef6';
-import { GROUPS, PARTS, THINGS, partsOf, usualOf } from '../engine/things.js?v=52d64ef6';
-import { MOST, facts, find, mine, picsOf, put as store, send as toTable, text as textOf, titleOf } from '../engine/pictures.js?v=52d64ef6';
-import { LIGHTS, PAINTS } from './ready.js?v=52d64ef6';
-import { check } from './check.js?v=52d64ef6';
-import { lang, locale, onLang, page, setLang, t } from '../engine/lang.js?v=52d64ef6';
+import './words_tune.js?v=d5f84a43';
+import { KNOBS, SETS, TIMES, clean, pack, unpack, usual } from '../engine/knobs.js?v=d5f84a43';
+import { GROUPS, PARTS, THINGS, partsOf, usualOf } from '../engine/things.js?v=d5f84a43';
+import { MOST, facts, find, mine, picsOf, put as store, send as toTable, text as textOf, titleOf } from '../engine/pictures.js?v=d5f84a43';
+import { LIGHTS, PAINTS } from './ready.js?v=d5f84a43';
+import { check } from './check.js?v=d5f84a43';
+import { lang, locale, onLang, page, setLang, t } from '../engine/lang.js?v=d5f84a43';
 const NAMES = ['summer', 'autumn', 'winter'];       // as in engine/season.js, which would bring all of three.js along
 
 const $ = id => document.getElementById(id), el = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; }, icon = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 18 18'); p.setAttribute('d', d); s.append(p); return s; };
@@ -21,16 +21,18 @@ const hex = v => '#' + v.toString(16).padStart(6, '0'), UNIT = { '%': '%', '°':
 // the usual value stands in the middle of the rail, however far the ends are. q: a line of KNOBS or PARTS
 const toRail = ([, lo, mid, hi], v) => { return v > mid ? (v - mid) / (hi - mid) * END : v < mid ? (v - mid) / (mid - lo) * END : 0; }, fromRail = ([, lo, mid, hi], x) => { return Math.round(Math.abs(x) < SNAP ? mid : x > 0 ? mid + x / END * (hi - mid) : mid + x / END * (mid - lo)); };
 // one knob. id: for its label, q: its limits, get, usualIs: its value now and the one every visitor sees, set: a new value; row: what stands on the page, show(): its state
+// the line of a slider and the sample of a colour are drawn on a canvas: the dark theme of Samsung's browser repaints every background of a page (beige became black), but no canvas
+const RAIL = '#4a4a4a', MARK = '#ffb35c', sheet = w => el('canvas', { width: w, height: 1 }), fill = (c, ...L) => { const key = L.join(); if (c.key === key) return; c.key = key; const g = c.getContext('2d'); for (const [colour, a, b] of L) { g.fillStyle = colour; g.fillRect(a, 0, b - a, 1); } };
 function knob(id, q, get, usualIs, set) {
   const [, lo, mid, hi, kind] = q, label = el('label', { htmlFor: id }), back = el('button', { type: 'button', className: 'reset', onclick: () => { set(usualIs()); done(); } }, icon('M3.500 3.500v4h4M3.900 7.200A5.800 5.800 0 1 1 3.200 10')), row = el('div', { className: 'knob' }, label), r = { row, label, back };
-  if (kind === '#') { r.pick = el('input', { type: 'color', id, oninput: () => set(parseInt(r.pick.value.slice(1), 16)), onchange: () => done() }); r.hex = el('span', { className: 'hex' }); row.append(r.pick, r.hex, back); }
+  if (kind === '#') { r.pick = el('input', { type: 'color', id, oninput: () => set(parseInt(r.pick.value.slice(1), 16)), onchange: () => done() }); r.hex = el('span', { className: 'hex' }); r.paper = sheet(1); row.append(el('span', { className: 'sample' }, r.paper, r.pick), r.hex, back); }
   else {
     r.rail = el('input', { type: 'range', id, min: lo < mid ? -END : 0, max: hi > mid ? END : 0, step: 'any', oninput: () => set(fromRail(q, +r.rail.value)), onchange: () => done() });
     r.rail.onkeydown = e => { const s = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key]; if (!s) return; e.preventDefault(); set(get() + s); done(); };
-    r.num = el('input', { type: 'number', min: lo, max: hi, step: 1, onchange: () => { if (r.num.value !== '') set(+r.num.value); done(); }, onfocus: () => r.num.select() }); row.append(r.rail, el('span', { className: 'num' }, r.num, el('span', { textContent: UNIT[kind] ?? '' })), back); }
+    r.num = el('input', { type: 'number', min: lo, max: hi, step: 1, onchange: () => { if (r.num.value !== '') set(+r.num.value); done(); }, onfocus: () => r.num.select() }); r.paper = sheet(1000); row.append(el('span', { className: 'line' }, r.paper, r.rail), el('span', { className: 'num' }, r.num, el('span', { textContent: UNIT[kind] ?? '' })), back); }
   r.show = () => {
-    const v = get(), other = v !== usualIs(); row.classList.toggle('changed', other); if (r.pick) { r.pick.value = hex(v); r.hex.textContent = v === 0xffffff || mid === null && !other ? '' : hex(v); return; }
-    const x = toRail(q, v), low = +r.rail.min, p = z => `${((z - low) / (+r.rail.max - low) * 100).toFixed(1)}%`; if (Math.abs(+r.rail.value - x) > .01 && fromRail(q, +r.rail.value) !== v || document.activeElement !== r.rail) r.rail.value = x; r.rail.style.setProperty('--a', p(Math.min(x, 0))); r.rail.style.setProperty('--b', p(Math.max(x, 0))); r.rail.setAttribute('aria-valuetext', `${v}${UNIT[kind] ?? ''}`); if (document.activeElement !== r.num || +r.num.value !== v) r.num.value = v; };
+    const v = get(), other = v !== usualIs(); row.classList.toggle('changed', other); if (r.pick) { r.pick.value = hex(v); fill(r.paper, [hex(v), 0, 1]); r.hex.textContent = v === 0xffffff || mid === null && !other ? '' : hex(v); return; }
+    const x = toRail(q, v), low = +r.rail.min, p = z => Math.round((z - low) / (+r.rail.max - low) * 1000); if (Math.abs(+r.rail.value - x) > .01 && fromRail(q, +r.rail.value) !== v || document.activeElement !== r.rail) r.rail.value = x; fill(r.paper, [RAIL, 0, 1000], [other ? MARK : RAIL, p(Math.min(x, 0)), p(Math.max(x, 0))]); r.rail.setAttribute('aria-valuetext', `${v}${UNIT[kind] ?? ''}`); if (document.activeElement !== r.num || +r.num.value !== v) r.num.value = v; };
   r.name = n => { label.textContent = n; back.title = t('back'); back.setAttribute('aria-label', `${n}: ${t('back')}`); r.num?.setAttribute('aria-label', n); }; return r; }
 const rows = {}, groups = [];
 for (const [name, list] of SETS) {
@@ -103,7 +105,7 @@ function go(i) { at = goal = i; city?.go(i); show(); }
 frame.src = './index.html?tune' + ['q', 'dpr', 'test', 'lang'].filter(k => Q.has(k)).map(k => `&${k}=${Q.get(k)}`).join('');
 setInterval(() => {
   const w = frame.contentWindow?.NSC; if (!w) return;
-  if (w !== city) { city = w; core = w.core; send(); turnTo(page_); if (goal >= 0) w.go(goal); frame.contentWindow.addEventListener('keydown', keys); if (Q.has('t')) w.time(+Q.get('t')); if (NAMES.indexOf(Q.get('season')) > 0) w.turn(NAMES.indexOf(Q.get('season')), true); if (Q.has('rain')) w.rain(true, true); }
+  if (w !== city) { city = w; core = w.core; const its = frame.contentDocument.documentElement, own = document.documentElement; own.classList.toggle('dim', its.classList.contains('dim')); own.style.setProperty('--undim', its.style.getPropertyValue('--undim') || 1); send(); turnTo(page_); if (goal >= 0) w.go(goal); frame.contentWindow.addEventListener('keydown', keys); if (Q.has('t')) w.time(+Q.get('t')); if (NAMES.indexOf(Q.get('season')) > 0) w.turn(NAMES.indexOf(Q.get('season')), true); if (Q.has('rain')) w.rain(true, true); }
   const s = core.tuned.share, i = s.indexOf(Math.max(...s)); if (i === goal || !w.gliding) goal = -1; if (goal < 0 && i !== at) { at = i; show(); } }, 200);
 addEventListener('storage', e => { if (e.key === 'aphelion-lang' && e.newValue) setLang(e.newValue); });       // the language is chosen in the city
 
