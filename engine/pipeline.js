@@ -1,5 +1,5 @@
 // The frame: sun shadow map -> reflection in the pond -> scene (HDR, 4x MSAA) -> ambient occlusion -> bloom -> picture.
-import * as T from '../vendor/three.module.js?v=3011dd0a';
+import * as T from '../vendor/three.module.js?v=c6dca9f5';
 
 const FS = `precision highp float; precision highp int; precision highp sampler2D; in vec2 vUv; out vec4 o; uniform vec2 uPx;`;
 const VS = `in vec3 position; out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
@@ -95,12 +95,14 @@ export class Pipeline {
     const p = this.pPick, b = this.px; p.u.uD.value = this.main.depthTexture; p.u.uAt.value.set(x, y); p.run(this.r, this.one); this.r.readRenderTargetPixels(this.one, 0, 0, 1, 1, b); this.r.setRenderTarget(null);
     const z = b[0] / 255 + b[1] / 65025 + b[2] / 16581375; return z > .99999 ? null : new T.Vector3(x * 2 - 1, y * 2 - 1, z * 2 - 1).unproject(cam);
   }
-  // tall: a point high above the ground that throws its shadow from outside the box
-  fitLight(dir, half, top, c = this.lightCam, to = this.shared.uShadowMat.value, tall = []) {
+  // tall: a point high above the ground that throws its shadow from outside the box. still: a point that keeps its place between the points of the fine map
+  fitLight(dir, half, top, c = this.lightCam, to = this.shared.uShadowMat.value, tall = [], still = null) {
     const x = new T.Vector3(); c.position.copy(dir).multiplyScalar(500); c.up.set(0, 0, -1); if (Math.abs(dir.z) > .95) c.up.set(1, 0, 0); c.lookAt(0, 0, 0); c.updateMatrixWorld();
     const m = c.matrixWorldInverse, b = new T.Box3();
     for (const [u, v] of half) for (const y of [-7, top]) b.expandByPoint(x.set(u, y, v).applyMatrix4(m));
-    c.left = b.min.x; c.right = b.max.x; c.bottom = b.min.y; c.top = b.max.y; let z1 = b.max.z + 20; for (const p of tall) z1 = Math.max(z1, x.copy(p).applyMatrix4(m).z + 16); c.near = -z1; c.far = -b.min.z + 5; c.updateProjectionMatrix();
+    c.left = b.min.x; c.right = b.max.x; c.bottom = b.min.y; c.top = b.max.y;
+    if (still) { x.copy(still).applyMatrix4(m); const n = this.shadow.width, px = (b.max.x - b.min.x) / (n - 1), py = (b.max.y - b.min.y) / (n - 1); c.left = x.x - Math.ceil((x.x - b.min.x) / px) * px; c.right = c.left + n * px; c.bottom = x.y - Math.ceil((x.y - b.min.y) / py) * py; c.top = c.bottom + n * py; }
+    let z1 = b.max.z + 20; for (const p of tall) z1 = Math.max(z1, x.copy(p).applyMatrix4(m).z + 16); c.near = -z1; c.far = -b.min.z + 5; c.updateProjectionMatrix();
     to.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(m);
   }
   drawShadow(scene, target, cam = this.lightCam) { this.r.setRenderTarget(target); this.r.clear(); this.r.render(scene, cam); }

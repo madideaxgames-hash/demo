@@ -1,7 +1,7 @@
 // How the furniture looks from near: weave, loops, leather, grain of the wood, stone, pictures, screens, leaves, seams.
 // A vertex says what it is: aN.w kind (tools/pack.py), aS = slot, detail (pack.detail), number of the part, seam; aG place on the surface in 0.1 mm (u along the grain) or 0..1 over a picture, a leaf, the back of a book.
 // The rooms may use SURFACE with a light of their own: Surf furn(ivec4 K, vec3 c, float ao, vec3 P, vec3 N, vec2 g, float seam, float seed, float px); gA: how much of it covers the picture (glass)
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=3011dd0a';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=c6dca9f5';
 
 // iC.rgb: factor of the main colour (slot 1), iC.a: packed factor of the second one (slot 2), 0 = as it is; furniture.paint() makes the four numbers
 export const VERTEX = HEAD + `

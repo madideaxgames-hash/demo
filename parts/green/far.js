@@ -2,9 +2,10 @@
 // from four heights. They hold no colours but what the colour is made of (the number of a leaf, light and dark, which way it looks, the wood under the leaves),
 // so that seasons, snow, sun, lamps and haze are worked out for every point like on the real tree. A tree always turns the same side to the camera, the light turns over it:
 // therefore nothing changes suddenly when the camera goes round.
-import * as T from '../../vendor/three.module.js?v=3011dd0a';
-import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=3011dd0a';
-import { V, KINDS, BARK, HOLES, SWAP, TONE } from './plants.js?v=3011dd0a';
+import * as T from '../../vendor/three.module.js?v=c6dca9f5';
+import { copy } from '../../engine/field.js?v=c6dca9f5';
+import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=c6dca9f5';
+import { V, KINDS, BARK, HOLES, SWAP, TONE } from './plants.js?v=c6dca9f5';
 
 const { sin, cos, PI, max } = Math, UPWARD = [0, 20, 42, 72], SS = 3, FACES = 26, v = x => ({ value: x }), nf = x => x.toFixed(4);       // UPWARD: degrees the camera stands above the tree; SS: points of the drawing for one of the picture
 // metres from the camera at which the picture takes over, for each metre of the tree (a lens of 32 degrees). The change goes on from SWAP.full to SWAP.out of it: first the picture comes, then the pieces of the tree go
@@ -136,7 +137,7 @@ export class Far {
     core.add(g, mk({ MIRROR: 1 }), core.refl); core.add(g, mk({ SHADE: 1 }), core.shFar); }
   tile(size) { const by = new Map(), { d, n } = this; for (let i = 0; i < n; i++) { const k = Math.floor(d[i * 8] / size) + ',' + Math.floor(d[i * 8 + 2] / size); by.has(k) || by.set(k, []); by.get(k).push(i); } return [...by.values()].map((list, id) => { const box = new T.Box3(), p = new T.Vector3(); for (const i of list) { const o = i * 8, h = this.uFace[d[o + 6]], r = h.z * d[o + 3]; box.expandByPoint(p.set(d[o] - r, d[o + 1], d[o + 2] - r)); box.expandByPoint(p.set(d[o] + r, d[o + 1] + h.y * 2 * d[o + 3], d[o + 2] + r)); } return { id, list, box, mid: box.getCenter(new T.Vector3()) }; }); }
   step(cam, fr) { if (!this.G) return; const c = cam.position, seen = this.tiles.filter(t => fr.intersectsBox(t.box)); for (const t of seen) t.far = Math.round(Math.hypot(t.mid.x - c.x, t.mid.y - c.y, t.mid.z - c.z) / 40); seen.sort((a, b) => a.far - b.far || a.id - b.id); const key = seen.map(t => t.id).join(); if (key === this.last) return; this.last = key;
-    const a = this.G.userData.b.array, d = this.d; let n = 0; for (const t of seen) for (const i of t.list) if (d[i * 8 + 3] > 0) a.set(d.subarray(i * 8, i * 8 + 8), n++ * 8); this.core.upload(this.G, n); if (this.flat) this.flat.instanceCount = n; this.seen = [seen.length, n]; }
+    const a = this.G.userData.b.array, d = this.d; let n = 0; for (const t of seen) for (const i of t.list) if (d[i * 8 + 3] > 0) copy(a, n++ * 8, d, i * 8, 8); this.core.upload(this.G, n); if (this.flat) this.flat.instanceCount = n; this.seen = [seen.length, n]; }
   // when a tower opens or closes
   hidden() { let ch = false; for (const q of this.hides ?? []) { const x = q.h.gone(), y = q.h.up(); if (x !== q.off || y !== q.up) { const a = this.g.userData.b.array; q.off = x; q.up = y; a[q.i * 8 + 1] = q.y + y; a[q.i * 8 + 3] = q.s * (1 - x); ch = true; } } if (ch) { this.core.upload(this.g, this.n); this.last = ''; } return ch; }
 }

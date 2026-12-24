@@ -1,5 +1,5 @@
 // Reads what tools/pack.py wrote: <name>.json (what is where) and <name>.bin (numbers, may be gzipped).
-import * as T from '../vendor/three.module.js?v=3011dd0a';
+import * as T from '../vendor/three.module.js?v=c6dca9f5';
 const TYPES = { f32: Float32Array, u32: Uint32Array, u16: Uint16Array, i16: Int16Array, i8: Int8Array, u8: Uint8Array };
 const unzip = async a => a[0] === 0x1f && a[1] === 0x8b ? new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : a;
 

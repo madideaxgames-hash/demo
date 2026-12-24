@@ -1,10 +1,10 @@
 // The walk inside a flat. The city is not drawn then: it is photographed from the place of the visitor into a cube, and again when the light or the weather changes. Drawn through core.stage.
 // The light is baked in parts (light.py); they are mixed by the hour, the weather and the season with the colours the photograph has on each side. The sun itself, the mirrors and the polished floor are real.
-import * as T from '../../vendor/three.module.js?v=3011dd0a';
-import { AIR, DEVELOP, FINISH_GLSL, HEAD, LIGHT, SKIN, SURFACE } from './look.js?v=3011dd0a';
-import { FINISH } from './finish.js?v=3011dd0a';
-import { PARTS } from './data.js?v=3011dd0a';
-import { navigator, WIDTH } from './navigate.js?v=3011dd0a';
+import * as T from '../../vendor/three.module.js?v=c6dca9f5';
+import { AIR, DEVELOP, FINISH_GLSL, HEAD, LIGHT, SKIN, SURFACE } from './look.js?v=c6dca9f5';
+import { FINISH } from './finish.js?v=c6dca9f5';
+import { PARTS } from './data.js?v=c6dca9f5';
+import { navigator, WIDTH } from './navigate.js?v=c6dca9f5';
 
 const EYE = 1.58, HC = 3, DAY = 12.5, LAMP = 2.9, v = x => ({ value: x }), V3 = (...a) => new T.Vector3(...a), sat = x => Math.min(Math.max(x, 0), 1), soft = k => { k = sat(k); return k * k * (3 - 2 * k); };
 // everything is computed in the frame of the flat: uEyeL, uSunL are the eye and the sun there
@@ -117,8 +117,11 @@ export function makeRoom(core, load, { towers, cut } = {}) {
     M = { sky, pane: core.mk(PANE_V, PANE_F, s, { ...two, transparent: true, depthWrite: false, premultipliedAlpha: true }) };
     // one set for all flat types: A rooms, B things, C and E their shadows, G and H only their depth
     const mk = (a, b, o, e = {}) => core.def(e, core.mk(a, b, s, o)), Z = { ...two, colorWrite: false }; Object.assign(M, { A: mk(ROOM_V, ROOM_F, two), B: mk(THING_V, THING_F, { ...two, alphaToCoverage: true }), C: mk(HEAD + FRAME + `in vec3 position; void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(uAt+turn(position),1.); }`, SHADE, two), E: mk(THING_V, SHADE, two, { DEPTH: 1 }), G: mk(THING_V, SHADE, Z, { DEPTH: 1 }), H: mk(ROOM_V, SHADE, Z) }); }
-  // the shaders take the browser some seconds the first time (it keeps them for the next visit): let it work on them while the visitor still looks at the storey
-  let warmed = null; const warm = () => warmed ??= (async () => { targets(); const q = new T.Scene(); for (const m of Object.values(M)) q.add(new T.Mesh(tri, m)); const w = r.getRenderTarget(); r.setRenderTarget(rt.tmp); const job = r.compileAsync(q, cam); r.setRenderTarget(w); await job; })();
+  // The shaders take the browser some seconds the first time (it keeps them for the next visit): let it work on them while the visitor still looks at the storey. A tablet draws nothing meanwhile (seven at once: a third of a second),
+  // so prime() makes one after the other and only while the camera and the towers stand still. warm(): somebody wants to go in, all that is left at once
+  let warmed = null, hurry = false; const compiled = list => { const q = new T.Scene(); for (const m of list) q.add(new T.Mesh(tri, m)); const w = r.getRenderTarget(); r.setRenderTarget(rt.tmp); const job = r.compileAsync(q, cam); r.setRenderTarget(w); return job; };
+  async function quiet() { const p = V3(); for (let n = 0; n < 5 && !hurry; n++) { if (core.moving || p.distanceToSquared(cam.position) > 1e-6) n = 0; p.copy(cam.position); await new Promise(q => setTimeout(q, 80)); } }
+  const prime = () => warmed ??= (async () => { await quiet(); targets(); const left = Object.values(M); while (left.length) { await quiet(); await compiled(left.splice(0, hurry ? left.length : 1)); } })(), warm = () => { hurry = true; return prime(); };
 
   // glass of the windows and of the balustrade
   function panes(D) {
@@ -154,8 +157,8 @@ export function makeRoom(core, load, { towers, cut } = {}) {
     for (const o of hide) o.visible = false; const w = u.uReflOn.value; u.uReflOn.value = 0; pipe.onCamera(c); r.setRenderTarget(target); r.clear(); r.render(core.main, c); r.setRenderTarget(null); u.uReflOn.value = w; for (const o of hide) o.visible = true; undo?.(); photographing = false; }
   // the seasons, the rain, the shadows and the mirrors of the city go on although it is not seen: its frame without the picture. far: with the shadows of the whole piece
   function unseen(dt, wide) {
-    const st = core.stage, held = Object.hasOwn(pipe, 'render') ? pipe.render : null, p = cam.position.clone(), q = cam.quaternion.clone(), t = core.ctl.target.clone(), n = cam.near; core.stage = null; pipe.render = () => {}; if (wide) core.ctl.target.copy(p).add(V3(0, -60, 240)); const up = core.ctl.update, drive = core.drive; core.ctl.update = () => {}; core.drive = () => true;
-    photographing = true; try { core.frame(dt); } finally { photographing = false; core.ctl.update = up; core.drive = drive; if (held) pipe.render = held; else delete pipe.render; core.stage = st; core.ctl.target.copy(t); cam.position.copy(p); cam.quaternion.copy(q); cam.updateMatrixWorld(); } }
+    const st = core.stage, held = Object.hasOwn(pipe, 'render') ? pipe.render : null, p = cam.position.clone(), q = cam.quaternion.clone(), t = core.ctl.target.clone(), n = cam.near, F = core.focus; core.stage = null; core.focus = null; pipe.render = () => {}; if (wide) core.ctl.target.copy(p).add(V3(0, -60, 240)); const up = core.ctl.update, drive = core.drive; core.ctl.update = () => {}; core.drive = () => true;
+    photographing = true; try { core.frame(dt); } finally { photographing = false; core.ctl.update = up; core.drive = drive; if (held) pipe.render = held; else delete pipe.render; core.stage = st; core.focus = F; core.ctl.target.copy(t); cam.position.copy(p); cam.quaternion.copy(q); cam.updateMatrixWorld(); } }
   function side(i) {
     back = first ? 0 : 1 - front; const cube = rt.cubes[back], c = rt.cam.children[i]; if (!i) { unseen(0, true); rt.cam.position.copy(job.eye); rt.cam.updateMatrixWorld(true); } shoot(c, rt.tmp); cube.texture.generateMipmaps = i === 5; r.setRenderTarget(cube, i); r.render(rt.copy, c); cube.texture.generateMipmaps = false; r.setRenderTarget(null);
     if (i < 5) return; r.setRenderTarget(rt.day); r.render(rt.sum, rt.light); r.setRenderTarget(null); { const b = new Uint16Array(32), k = back; r.readRenderTargetPixelsAsync(rt.day, 0, 0, 4, 2, b).then(() => { EYES.side = [0, 1, 2, 3].map(i => [0, 1, 2].map(c => T.DataUtils.fromHalfFloat(b[(k * 4 + i) * 4 + c]))); }); } taken.copy(job.eye); if (first) { first = false; front = 0; s.uMix.value = 0; } else front = back; job = null; dirty = true; }
@@ -226,7 +229,7 @@ export function makeRoom(core, load, { towers, cut } = {}) {
       const list = spots(id), q = typeof at === 'object' ? at : list.find(x => x.name === at) ?? list[at] ?? list[0]; set(f, own); first = true; job = { eye: V3(...q.eye), i: 0 }; key = lightKey();
       for (let i = 0; i < 6; i++) { if (!i) { const p = cam.position.clone(); cam.position.copy(job.eye); cam.updateMatrixWorld(); side(job.i++); cam.position.copy(p); cam.updateMatrixWorld(); } else side(job.i++); await nap(); if (me.off) return null; }
       sunlight(); dirty = false; develop(); zone = zoneAt(...(typeof at === 'object' ? toLocal(V3(...q.eye)).toArray().filter((_, i) => i !== 1) : q.at)); const z = zone === d.balcony ? 0 : zone; for (let n = 0; n < 2; n++) { view = { zone: z, i: 0, jump: true }; for (let i = 0; i < 6; i++) around(view.i++); await nap(); if (me.off) return null; }
-      const w = r.getRenderTarget(); r.setRenderTarget(pipe.main); const ready = r.compileAsync(scene, cam); r.setRenderTarget(w); await ready; if (me.until) await Promise.race([me.until, me.stopped]); if (me.off) return null;
+      const w = r.getRenderTarget(); r.setRenderTarget(pipe.main); const ready = r.compileAsync(scene, cam); r.setRenderTarget(w); await ready; if (me.until) await Promise.race([me.until(), me.stopped]); if (me.off) return null;
       // everything is ready: now the flat takes the place of the city
       dazzle(1); if (!on) Object.assign(was, { near: cam.near, far: cam.far, min: core.ctl.minDistance }); if (cut) cut.on = false; on = true; cam.near = .06; cam.far = 200; cam.updateProjectionMatrix(); core.ctl.minDistance = .05; stand(q); core.stage = stage; return q;
     } finally { entries.delete(me); if (me.off) job = view = null; release(); entering = 0; } }
@@ -234,8 +237,8 @@ export function makeRoom(core, load, { towers, cut } = {}) {
   const MAXT = r.capabilities.maxTextureSize, own = Math.max;
   const self = {
     scene, spots, stand, get on() { return on; }, get flat() { return flat?.id ?? null; }, get busy() { return photographing; }, u: s, WIDTH, EYE,
-    async load(id) { await kind(core.flats.get(id).kind); }, warm,
-    // the flat id is entered; at: number or name of a spot, or { eye, look }; returns the spot. The city stays on the screen until everything inside is ready and until, a promise, is kept (the flight of the camera has landed).
+    async load(id) { await kind(core.flats.get(id).kind); }, warm, prime,
+    // the flat id is entered; at: number or name of a spot, or { eye, look }; returns the spot. The city stays on the screen until everything inside is ready. until: called then, once; the flat waits for the promise it gives back (the flight of the camera, which begins only now: the photographs would make it jerk).
     // null: leave() came before, nothing was changed
     enter(id, at = 0, { until } = {}) { for (const e of entries) if (e.until) e.stop(); const me = { until, off: false }; me.stopped = new Promise(q => { me.stop = () => { me.off = true; q(); }; }); entries.add(me); return turn = turn.catch(() => {}).then(() => go(id, at, me)); },
     // keep: the camera stays where the visitor stands, the page flies it out from there

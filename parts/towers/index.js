@@ -1,7 +1,7 @@
 // The two towers with their podium. The storeys are copies of two modules (T1, T2), everything that exists once lies in u0, u1 (towers.py says what is where).
 // A tower is opened by lifting everything over the chosen storey: it rises as one block and melts away on the way. The chosen storey is cut 2.7 m over its floor: the shaders clamp every vertex of a block to its level planes (shaders.js, PLACE).
-import { SOLID_V, SOLID_F, GLASS_V, PANE_F, RAIL_V, RAIL_F, DEPTH_V, LOOK } from './shaders.js?v=3011dd0a';
-import { DEPTH } from '../../engine/solid.js?v=3011dd0a';
+import { SOLID_V, SOLID_F, GLASS_V, PANE_F, RAIL_V, RAIL_F, DEPTH_V, LOOK } from './shaders.js?v=c6dca9f5';
+import { DEPTH } from '../../engine/solid.js?v=c6dca9f5';
 
 const OFF = 1e5, BAND = .60, UP = 16, EASE = 8, FADE = .35, BLOCKS = 4;        // no plane; how far the ribbon hangs under its floor; how high a block rises, m; how quickly (1/s); seconds in which a tower in the way melts; blocks of a tower the shaders know
 const ROWS = [['iA', 4, 0], ['iB', 4, 4]], S = 8, sat = x => Math.min(Math.max(x, 0), 1), soft = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -22,7 +22,7 @@ function pools(T, lamps, n) {
 export const files = () => ['assets/towers.json', 'assets/towers.bin'];
 export async function build(core, o = {}) {
   const { T, plan, site, lite, u, main, refl, shSt, shFar, twin } = core, pack = await core.load('towers'), v = x => ({ value: x }), P = pack.towers, H = plan.storey, ax = [Math.cos(plan.site.angle), Math.sin(plan.site.angle)];
-  const towers = plan.towers.map((q, t) => { const [x, z] = site.world(...q.at), last = P[t].y.length - 1, end = t ? 69.2 : 86.6; return { t, x, z, top: end, y: P[t].y, last, names: P[t].storeys, k: new Float64Array(last + 2), s: new Float64Array(last + 2), drawn: new Float64Array(last + 2), blocks: [], open: [], gone: 0, bare: 0, blocked: false }; });        // k: 0 in its place .. 1 lifted and gone, for each storey and the crown; s: its speed; drawn: k when the shadow map was drawn
+  const towers = plan.towers.map((q, t) => { const [x, z] = site.world(...q.at), last = P[t].y.length - 1, end = t ? 69.2 : 86.6; return { t, x, z, top: end, y: P[t].y, last, names: P[t].storeys, k: new Float64Array(last + 2), s: new Float64Array(last + 2), blocks: [], open: [], gone: 0, bare: 0, blocked: false }; });        // k: 0 in its place .. 1 lifted and gone, for each storey and the crown; s: its speed; drawn: k when the shadow map was drawn
 
   // ---------------------------------------------------------------- shaders
   const mirrored = [], glassU = core.glass(towers.map(q => ({ x: q.x, z: q.z, top: q.top })), mirrored), lamp = pools(T, pack.lamps, lite ? 256 : 512), rooms = pack.rooms.flatMap(r => [new T.Vector4(...r.slice(0, 4)), new T.Vector4(r[4], r[5], r[6], r[7])]);
@@ -77,14 +77,15 @@ export async function build(core, o = {}) {
   function apply(dt) {
     let any = false; const h = Math.min(dt, .05) / 2;
     for (const q of towers) for (let n = 0; n < q.k.length; n++) { const g = want(q, n); if (q.k[n] === g) continue; any = true; for (let i = 0; i < 2; i++) { q.s[n] += (EASE * EASE * (g - q.k[n]) - 2 * EASE * q.s[n]) * h; q.k[n] += q.s[n] * h; } if (q.k[n] < 0 || q.k[n] > 1 || dt && Math.abs(g - q.k[n]) < .002 && Math.abs(q.s[n]) < .03) { q.k[n] = Math.round(q.k[n]); q.s[n] = 0; } }
-    if (any || moving) { tick++; if (!lite || tick % 3 === 0 || !any) { core.shadowsChanged(); for (const q of towers) q.drawn.set(q.k); } }
+    // the shadows are drawn in every frame of the movement, also in the light version: with fewer they jump on the frames of the windows
+    if (any || moving) core.shadowsChanged(); if (pick) { const q = towers[pick.t]; core.anchor.set(q.x, q.y[pick.n] + UP * q.k[pick.n], q.z); }
     const now = [pick?.t, pick?.n, ...towers.map(q => away(q) >= 1)].join(); if (!any && !moving && now === seen) return; seen = now; version++;
     const rows = Object.fromEntries(TYPES.map(s => [s, []])), feet = Object.fromEntries(TYPES.map(s => [s, []])), panes = [[], []];
     for (const q of towers) {
       const l = q.blocks = blocksOf(q), kind = n => q.names[Math.min(n, q.last)], level = n => n > q.last ? q.y[q.last] + H : q.y[n], gone = away(q) >= 1; q.open = []; let once = false;
       for (let i = 0; i < BLOCKS; i++) { const c = l[i], e = l[i + 1], B = block[q.t * BLOCKS + i], E = edge[q.t * BLOCKS + i]; if (!c) { B.set(-OFF, OFF, 0, 1); E.set(OFF, -OFF, 0, 0); continue; }
         // under a block that has just left, the storey is as high as the ribbon over it hung; it is cut to its height while that one rises
-        const d = e ? Math.abs(e.k - c.k) : 0, top = e ? q.y[c.b] + pack.cut + .17 * (1 - sat(d * 8)) : OFF, up = UP * c.k, m = melted(c.k); B.set(i ? level(c.a) - BAND : -OFF, top, up, m); E.set(c.a, e ? c.b : 99, e ? soft(.005, .16, d) : 0, UP * (q.drawn[c.a] - c.k));
+        const d = e ? Math.abs(e.k - c.k) : 0, top = e ? q.y[c.b] + pack.cut + .17 * (1 - sat(d * 8)) : OFF, up = UP * c.k, m = melted(c.k); B.set(i ? level(c.a) - BAND : -OFF, top, up, m); E.set(c.a, e ? c.b : 99, e ? soft(.005, .16, d) : 0, 0);
         // bare() takes the tower out of one picture only: the storey stays open for those who furnish it
         if (e && c.b && m < 1 && q.gone < 1) q.open.push({ t: q.t, n: c.b, up, gone: m, top: top + up });
         if (gone || m >= 1) continue; if (i && c.k > 0) feet[kind(c.a)].push(c.a > q.last ? null : rowOf(q.t, c.a)); if (!e || !c.b) continue;

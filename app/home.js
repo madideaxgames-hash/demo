@@ -1,6 +1,6 @@
 // The visitor's way: the whole towers -> a storey -> a flat with its card -> its place on the tower, the view from its balcony, a walk inside. Here are the choice, the card, the labels and every movement of the camera.
-import { list, num, onLang, lang, t as say } from '../engine/lang.js?v=3011dd0a';
-import { about, balconies, loadTable, planPicture, side, storeyMap } from './flats.js?v=3011dd0a';
+import { list, num, onLang, lang, t as say } from '../engine/lang.js?v=c6dca9f5';
+import { about, balconies, loadTable, planPicture, side, storeyMap } from './flats.js?v=c6dca9f5';
 
 const mix = (a, b, k) => a + (b - a) * k, near = a => Math.atan2(Math.sin(a), Math.cos(a)), soft = k => k * k * (3 - 2 * k), clamp = (x, a, b) => Math.min(Math.max(x, a), b), $ = id => document.getElementById(id);
 
@@ -21,9 +21,10 @@ export function makeHome({ core, towers, inside, glass }) {
   // ------------------------------------------------------------------ flights round a target (the orbit)
   const stopSpin = () => { ctl.autoRotate = false; };
   function flyTo(to, r, e, h, time = 1.5) {
-    const a = cam.position, b = ctl.target, d = V().subVectors(a, b); h ??= Math.atan2(d.z, d.x); fly = { b: b.clone(), h0: Math.atan2(d.z, d.x), e0: Math.asin(d.y / d.length()), r0: d.length(), e, r, to, time, k: 0 }; fly.h = fly.h0 + near(h - fly.h0); }
+    const a = cam.position, b = ctl.target, d = V().subVectors(a, b); h ??= Math.atan2(d.z, d.x); fly = { b: b.clone(), h0: Math.atan2(d.z, d.x), e0: Math.asin(d.y / d.length()), r0: d.length(), e, r, to, time, k: 0, from: { x: b.x, z: b.z, d: d.length() }, dest: { x: to.x, z: to.z, d: r } }; fly.h = fly.h0 + near(h - fly.h0); }
+  // A flight changes the piece with the fine shadows once and not again and again on its way: every change costs time and is seen. Nearer: half way, farther: at once
   function flyStep(dt) {        // a long way: first round the other tower, then back
-    const f = fly; f.k = Math.min(f.k + dt / f.time, 1); const far = f.time > 2, k = far ? soft(f.k) : 1 - (1 - f.k) ** 3, h = far ? f.h0 + (f.h - f.h0) * (1 - (1 - Math.min(f.k * 2, 1)) ** 3) : mix(f.h0, f.h, k), e = mix(f.e0, f.e, k), r = mix(f.r0, f.r, k); ctl.target.lerpVectors(f.b, f.to, k); cam.position.set(Math.cos(h) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(h) * Math.cos(e) * r).add(ctl.target); if (f.k >= 1) fly = null; }
+    const f = fly; f.k = Math.min(f.k + dt / f.time, 1); const far = f.time > 2, k = far ? soft(f.k) : 1 - (1 - f.k) ** 3, h = far ? f.h0 + (f.h - f.h0) * (1 - (1 - Math.min(f.k * 2, 1)) ** 3) : mix(f.h0, f.h, k), e = mix(f.e0, f.e, k), r = mix(f.r0, f.r, k); ctl.target.lerpVectors(f.b, f.to, k); cam.position.set(Math.cos(h) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(h) * Math.cos(e) * r).add(ctl.target); core.focus = k > (f.r < f.r0 ? .5 : .1) ? f.dest : f.from; if (f.k >= 1) fly = null; }
 
   // ------------------------------------------------------------------ a storey
   function tagText() {
@@ -94,9 +95,9 @@ export function makeHome({ core, towers, inside, glass }) {
           if (was.kind === f.kind) { const [x, z] = was.local(0, 0).map((v, i) => v), q = R.local(look.p), a = f.world(q[0], R.EYE, q[1]), y = near(look.yaw + (f.turn === was.turn ? 0 : Math.PI)); look.next = { p: V(...a), yaw: y }; d.set(Math.cos(y) * Math.cos(look.pitch), Math.sin(look.pitch), Math.sin(y) * Math.cos(look.pitch)); at = { eye: a, look: [a[0] + d.x, a[1] + d.y, a[2] + d.z] }; } else look.next = { spot: true };
           R.enter(f.id, at).then(q => { if (look?.f !== f || !look.next) return; if (look.next.spot) stand(q); else { look.p.copy(look.next.p); look.yaw = look.next.yaw; } look.next = null; chipsFor(f); pipe.hold(.3); }).catch(e => console.error(e)); return; }
       const f = flat, s = R.spots(f.id)[0], e = V(...s.eye), d = V(...s.look).sub(e), yaw = Math.atan2(d.z, d.x), dip = Math.atan2(d.y, Math.hypot(d.x, d.z)), l = cam.position.distanceTo(e); look = { room: true, f, p: e, yaw, mid: yaw, pitch: dip - (tall() ? .1 : 0), fov: wideLens() + 8 }; ctl.enabled = false; chipsFor(f); const c = V(e.x + Math.cos(yaw) * NEAR, e.y + Math.tan(dip) * NEAR, e.z + Math.sin(yaw) * NEAR);
-      const landed = new Promise(q => dive(c, [yaw + Math.PI, NEAR, e.y - c.y], look.fov, l > 60 ? 3.6 : 2.8, false, q)).then(() => { if (look?.f === f) pipe.hold(.5); }), me = look; look.wait = true; R.enter(f.id, 0, { until: landed }).then(() => { me.wait = false; }).catch(q => console.error(q)); return; }
+      const me = look, { land, done } = ready, m = middle(f).p; look.wait = true; done.then(() => { me.wait = false; }).catch(q => console.error(q)); dive(c, [yaw + Math.PI, NEAR, e.y - c.y], look.fov, l > 60 ? 3.6 : 2.6, false, () => { if (look === me) pipe.hold(.5); land(); }); swing.dest = { x: m.x, z: m.z, d: clamp(l, 24, 60) }; return; }
     if (mode === 'view') { const s = spot(), was = !!look; look = { ...s, fov: look?.fov && !look.room ? look.fov : wideLens() }; ctl.enabled = false; glideTo(s.p, s.yaw, s.pitch, look.fov, was ? 1.3 : 2.4, was ? 5 : 0, null); return; }
-    const [p, r, e, h] = outside(), up = () => { ctl.target.copy(p); ctl.enabled = true; ctl.update(); }; if (look?.room) { look = null; dive(p.clone(), [h, r * Math.cos(e), r * Math.sin(e)], 0, 2.3, true, up); return; } if (look) { look = null; const at = V(Math.cos(h) * Math.cos(e), Math.sin(e), Math.sin(h) * Math.cos(e)).multiplyScalar(r).add(p); glideTo(at, h + Math.PI, -e, 0, 2.1, 0, up); return; }
+    const [p, r, e, h] = outside(), up = () => { ctl.target.copy(p); ctl.enabled = true; ctl.update(); }; if (look?.room) { look = null; dive(p.clone(), [h, r * Math.cos(e), r * Math.sin(e)], 0, 2.3, true, up); swing.dest = { x: p.x, z: p.z, d: r }; return; } if (look) { look = null; const at = V(Math.cos(h) * Math.cos(e), Math.sin(e), Math.sin(h) * Math.cos(e)).multiplyScalar(r).add(p); glideTo(at, h + Math.PI, -e, 0, 2.1, 0, up); swing.dest = { x: p.x, z: p.z, d: r }; return; }
     if (swing) { swing = null; ctl.enabled = true; } const d = eye.subVectors(cam.position, ctl.target), l = d.length(); if (keep) flyTo(p, l, Math.asin(d.y / l), Math.atan2(d.z, d.x)); else flyTo(p, r, e, h); }
 
   const sight = () => { $('floor').textContent = say('flat', { n: String(flat.number) }); $('facts').textContent = mode === 'room' ? [say('tower', { n: flat.t + 1 }), say('floor', { n: flat.n + 1 })].join(' · ') : say('fromBalcony', { n: Math.round(flat.y) }); };
@@ -120,8 +121,9 @@ export function makeHome({ core, towers, inside, glass }) {
   const bump = n => { const f = same(n); if (f && !look?.next && !(look?.room && look.wait)) open(f, mode); };
 
   // ------------------------------------------------------------------ inside a flat: a double tap on it or the button; the rooms are chosen in the panel below
-  let waiting = false; async function enter() {
-    if (!flat || waiting || mode === 'room') return; const f = flat; waiting = true; const s = $('cIn').querySelector('span'), t0 = setTimeout(() => { s.textContent = say('loadingRooms'); }, 250); $('cIn').disabled = true; try { rooms ??= await inside; await rooms.room.load(f.id); } catch (e) { console.warn(e.message); if (flat === f) { $('cPrice').textContent = say('noRooms'); clearTimeout($('cIn').late); $('cIn').late = setTimeout(() => { if (flat) state(); }, 5000); } return; } finally { clearTimeout(t0); waiting = false; $('cIn').disabled = false; s.textContent = say('enter'); } if (flat !== f || mode === 'room') return; open(f, 'room'); }
+  // First everything inside is made ready while the camera stands still, then it flies in. ready: { land(): the flight is over, done: the promise of the room }
+  let waiting = false, ready = null; async function enter() {
+    if (!flat || waiting || mode === 'room') return; const f = flat, from = mode; waiting = true; const s = $('cIn').querySelector('span'), t0 = setTimeout(() => { s.textContent = say('loadingRooms'); }, 250); $('cIn').disabled = true; try { rooms ??= await inside; await rooms.room.load(f.id); const q = {}, over = new Promise(k => { q.land = k; }); await new Promise((ok, no) => { q.done = rooms.room.enter(f.id, 0, { until: () => { ok(); return over; } }); q.done.then(ok, no); }); ready = q; } catch (e) { console.warn(e.message); if (flat === f) { $('cPrice').textContent = say('noRooms'); clearTimeout($('cIn').late); $('cIn').late = setTimeout(() => { if (flat) state(); }, 5000); } return; } finally { clearTimeout(t0); waiting = false; $('cIn').disabled = false; s.textContent = say('enter'); } if (flat !== f || mode !== from) { rooms.room.leave(); return; } open(f, 'room'); }
   let chips = []; const dir = (dx, dz) => { const a = rooms.room.world(0, 0), b = rooms.room.world(dx, dz); return Math.atan2(b.z - a.z, b.x - a.x); };
   function chipsFor(f) { const L = rooms.room.spots(f.id); chips = L.map(s => { const b = document.createElement('button'); b.textContent = say('s.' + s.name); b.onclick = () => { at = s.name; walk(s.at, dir(s.to[0] - s.at[0], s.to[1] - s.at[1]), s.dip - (tall() ? .1 : 0)); }; return { b, s }; }); $('rooms').replaceChildren(...chips.map(c => c.b)); at = L[0]?.name; if (look) look.at = null; }
   let at = ''; const stand = s => { if (!s) return; const e = V(...s.eye), d = V(...s.look).sub(e); look.p.copy(e); look.yaw = look.mid = Math.atan2(d.z, d.x); look.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); };
@@ -166,7 +168,7 @@ export function makeHome({ core, towers, inside, glass }) {
     came(I) { rooms = I; if (flat) I.choose(flat.id); },
     // before the frame: flights and what lies under the mouse
     before(dt) {
-      if (fly) flyStep(dt); const t = ctl.target; if (!look && !swing) { t.x = clamp(t.x, -200, 200); t.z = clamp(t.z, -160, 160); t.y = clamp(t.y, 0, 92); ctl.maxDistance = 560 - Math.hypot(t.x, t.z); }
+      core.focus = swing?.dest ?? null; if (fly) flyStep(dt); const t = ctl.target; if (!look && !swing) { t.x = clamp(t.x, -200, 200); t.z = clamp(t.z, -160, 160); t.y = clamp(t.y, 0, 92); ctl.maxDistance = 560 - Math.hypot(t.x, t.z); }
       if (hover) { const e = hover; hover = null; const q = look ? null : hitAt(e), mine = mode === 'tower' ? { ...pick, flat, strong: true } : null, open = pick && q && q.t === pick.t && q.n === pick.n; canvas.style.cursor = q ? 'pointer' : ''; towers.over(look ? null : mine ?? (q?.n ? { t: q.t, n: q.n, flat: open ? q.flat : null } : null)); } else if (mode === 'tower' && self.lit !== flat.id) { self.lit = flat.id; towers.over({ ...pick, flat, strong: true }); } else if (mode !== 'tower' && self.lit) { self.lit = null; towers.over(null); }
       towers.clear(cam.position, mode === 'tower' || look && !swing ? null : flat ?? (pick?.n ? pick : null), dt); },
     // the camera of the balcony, of the walk and of the ways there; true: the orbit rests

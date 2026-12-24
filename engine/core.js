@@ -1,19 +1,19 @@
 // The heart of every page: the drawing card, the uniforms all materials share, the scenes, sky, sun, lamps, seasons, rain, shadows and the frame.
 // It knows nothing about a project. The parts of a scene (parts/<name>/index.js) are built with it: build(core, options).
-import * as T from '../vendor/three.module.js?v=3011dd0a';
-import { OrbitControls } from '../vendor/OrbitControls.js?v=3011dd0a';
-import { makeMaterials } from './materials.js?v=3011dd0a';
-import { Pipeline } from './pipeline.js?v=3011dd0a';
-import { clockOf, setTime, sunOf } from './light.js?v=3011dd0a';
-import { bakeSky } from './skylight.js?v=3011dd0a';
-import { isLite, bakeNoise, breath } from './lite.js?v=3011dd0a';
-import { Season, NAMES, makeAir } from './season.js?v=3011dd0a';
-import { Around } from './around.js?v=3011dd0a';
-import { bytes, early, json, loadPack, picture } from './pack.js?v=3011dd0a';
-import { makeFlats } from './flats.js?v=3011dd0a';
-import { honest } from './honest.js?v=3011dd0a';
-import { Field, ROW, ROWS, row } from './field.js?v=3011dd0a';
-import { SOLID_V, SOLID_F, DEPTH, KIND } from './solid.js?v=3011dd0a';
+import * as T from '../vendor/three.module.js?v=c6dca9f5';
+import { OrbitControls } from '../vendor/OrbitControls.js?v=c6dca9f5';
+import { makeMaterials } from './materials.js?v=c6dca9f5';
+import { Pipeline } from './pipeline.js?v=c6dca9f5';
+import { clockOf, setTime, sunOf } from './light.js?v=c6dca9f5';
+import { bakeSky } from './skylight.js?v=c6dca9f5';
+import { isLite, bakeNoise, breath } from './lite.js?v=c6dca9f5';
+import { Season, NAMES, makeAir } from './season.js?v=c6dca9f5';
+import { Around } from './around.js?v=c6dca9f5';
+import { bytes, early, json, loadPack, picture } from './pack.js?v=c6dca9f5';
+import { makeFlats } from './flats.js?v=c6dca9f5';
+import { honest } from './honest.js?v=c6dca9f5';
+import { Field, ROW, ROWS, row } from './field.js?v=c6dca9f5';
+import { SOLID_V, SOLID_F, DEPTH, KIND } from './solid.js?v=c6dca9f5';
 export { T, Field, ROW, ROWS, row, KIND };
 
 // a box as geometry for solid.js: size, middle, kind, linear colour
@@ -88,12 +88,14 @@ export async function makeCore({ canvas, project = 'aphelion', tile = TILE, ring
   const lightKey = () => [u.uSunDir.value.x, u.uSunDir.value.y, u.uSunDir.value.z, u.uNight.value, u.uLampOn.value, u.uRain.value * .3, u.uSnow.value * .3, u.uFall.value * .3]; let busy = false, was = false;
 
   // shadows: the still things again when the sun or the region moved, the moving ones every frame
-  const sunKey = V3(); let region = null, dirty = true, top = 98, tops = [], tick = 0, mirrored = null;
+  const sunKey = V3(); let region = null, dirty = true, farOld = true, top = 98, tops = [], tick = 0, mirrored = null;
   function shadows() {
-    const d = core.wide ? 1e3 : cam.position.distanceTo(ctl.target), h = d > 230 ? 0 : Math.max(d * 1.35, 9), w = { x: h ? ctl.target.x : 0, z: h ? ctl.target.z : 0, h }, moved = !region || (w.h > 0) !== (region.h > 0) || w.h > 0 && (Math.hypot(w.x - region.x, w.z - region.z) > region.h * .22 || w.h > region.h * 1.15 || w.h < region.h * .6);
-    if (!dirty && !moved && sunKey.dot(u.uSunDir.value) > .9999985) return; if (lite && !dirty && !moved && tick & 1 && sunKey.dot(u.uSunDir.value) > .9999) return; dirty = false; sunKey.copy(u.uSunDir.value).normalize(); if (moved) region = { ...w, h: w.h * 1.15 };
-    if (disc && farKey.dot(sunKey) < .9999985 && (!lite || tick % 3 === 0 || farKey.dot(sunKey) < .999) || moved && !farKey.lengthSq()) { if (disc) { farKey.copy(sunKey); pipe.fitLight(farKey, disc, Math.max(top, 92), pipe.farCam, u.uFarMat.value); pipe.drawShadow(shFar, pipe.shadowFar, pipe.farCam); } }
-    const c = region.h ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [region.x + a * region.h, region.z + b * region.h]) : [[0, 0], [W, 0], [W, H], [0, H]].map(([a, b]) => [nw[0] + E[0] * a + S[0] * b, nw[1] + E[1] * a + S[1] * b]); pipe.fitLight(sunKey, c, top, undefined, undefined, tops); pipe.drawShadow(shSt, pipe.shadow);
+    const F = core.focus, t = F ?? ctl.target, d = core.wide ? 1e3 : F ? F.d : cam.position.distanceTo(ctl.target), h = d > 230 ? 0 : Math.max(d * 1.35, 9), w = { x: h ? t.x : 0, z: h ? t.z : 0, h }, moved = !region || (w.h > 0) !== (region.h > 0) || w.h > 0 && (Math.hypot(w.x - region.x, w.z - region.z) > region.h * .22 || w.h > region.h * 1.15 || w.h < region.h * .6);
+    const same = sunKey.dot(u.uSunDir.value), late = farOld && !busy && !F, near = dirty || moved || !(same > .9999985);        // late: the coarse map of the surroundings waits until the parts and the camera stand still
+    if (!near && !late || lite && !dirty && !moved && !late && tick & 1 && same > .9999) return; dirty = false; sunKey.copy(u.uSunDir.value).normalize(); if (moved) region = { ...w, h: w.h * 1.15 };
+    if (disc && (late || !farOld && farKey.dot(sunKey) < .9999985 && (!lite || tick % 3 === 0 || farKey.dot(sunKey) < .999))) { farOld = false; farKey.copy(sunKey); pipe.fitLight(farKey, disc, Math.max(top, 92), pipe.farCam, u.uFarMat.value); pipe.drawShadow(shFar, pipe.shadowFar, pipe.farCam); }
+    if (!near) return;
+    const c = region.h ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [region.x + a * region.h, region.z + b * region.h]) : [[0, 0], [W, 0], [W, H], [0, H]].map(([a, b]) => [nw[0] + E[0] * a + S[0] * b, nw[1] + E[1] * a + S[1] * b]); pipe.fitLight(sunKey, c, top, undefined, undefined, tops, core.anchor); pipe.drawShadow(shSt, pipe.shadow);
   }
 
   let scale = Math.min(devicePixelRatio, +(Q.get('dpr') ?? 1.5)); const sized = [], mirrors = [], fr = new T.Frustum(), pm = new T.Matrix4(), steps = [], fields = [];
@@ -102,22 +104,26 @@ export async function makeCore({ canvas, project = 'aphelion', tile = TILE, ring
   const core = { T, Q, lite, dim, u, mat, mk, plan, site, box, flats: makeFlats(plan, site), stage: null, base, renderer, pipe, look, ...scenes, scenes, add, inst, upload, fields, solid, solidDepth, plain, plainDepth, def, rand, lights, quad, cam, ctl, season, steps, movers: [], setRing, glass, get around() { return around; }, tile: { W, H, E, S, nw }, texture, breath: () => breath(renderer), ROW, ROWS, row, KIND, wide: false, drive: null, wantsMirror: () => !mirrors.length || mirrors.some(f => f(cam)), waterY: plan.site.water_y,
     // files of the project, asked for again when they do not come; early: they are wanted soon, begun: all files of the start are here. later: a promise of the page, what does not belong to the first picture waits for it
     load: name => loadPack(at('assets/' + name)), json: file => json(at(file)), bytes: file => bytes(at(file)), early: list => soon(list), begun, later: null, field: o => new Field(core, o), get frustum() { return fr; }, get time() { return time; }, setTime: applyTime, get clock() { return clockOf(time, season.light); }, set clock(c) { applyTime(sunOf(c, season.light)); }, set play(x) { play = x; }, get play() { return play; }, rain(on, now) { rainOn = !!on; if (now) rainK = wetK = on ? .999 : .001; }, setSeason(i, now) { season.go(i, now ? 1 : 0); if (now) season.busy = 9; },
-    shadowsChanged() { dirty = true; farKey.set(0, 0, 0); }, // moving: true while parts move that the glass mirrors
-    set moving(x) { busy = x; }, tall(t, points = []) { top = t; tops = points.map(p => V3(...p)); }, view(at, from) { cam.position.set(...from); ctl.target.set(...at); ctl.update(); }, size, onSize(f) { sized.push(f); }, get scale() { return scale; }, set scale(x) { scale = x; size(); }, get raining() { return rainOn; },
+    // the still things have changed or are on their way
+    shadowsChanged() { dirty = true; farOld = true; },
+    // focus: null, or { x, z, d }: the place with the fine shadows and how far away one looks at it, while a flight goes on (else what the camera looks at). anchor: a point of what one watches: the points of the map move with it, so its shadows do not tremble while it rises
+    focus: null, anchor: V3(), // moving: true while parts move that the glass mirrors
+    set moving(x) { busy = x; }, get moving() { return busy; }, tall(t, points = []) { top = t; tops = points.map(p => V3(...p)); }, view(at, from) { cam.position.set(...from); ctl.target.set(...at); ctl.update(); }, size, onSize(f) { sized.push(f); }, get scale() { return scale; }, set scale(x) { scale = x; size(); }, get raining() { return rainOn; },
     // a part that has been built: its lights, its step and its word about the mirror of the water
     use(part) { if (!part) return part; for (const l of part.lights ?? []) lights.push(l); if (part.step) steps.push(part.step); if (part.wantsMirror) mirrors.push(part.wantsMirror); return part; },
     // when all parts stand: the light of the sky for them, the lamps, the shaders
     async ready(picture) { shine(); u.uReflOn.value = 1; bakeSky(renderer, { scene: shSt, isTree: o => o.userData.tree, nw, E, S, W, H, picture, u }); const jobs = []; for (const [s, rt] of [[main, pipe.main], [refl, pipe.refl], [shSt, pipe.shadow], [shDy, pipe.shadowDyn], [shFar, pipe.shadowFar], ...around ? [[scenes.twin, around.twin], [scenes.ground, around.tmp]] : []]) { renderer.setRenderTarget(rt); jobs.push(renderer.compileAsync(s, cam)); } renderer.setRenderTarget(null); await Promise.all(jobs); },
     // The first frame would send all shapes and pictures to the card at once, and the screen would stand still. So the main scene goes there before it, object by object, drawn into a picture of 8 x 8 points
+    // Also what is hidden or has no copy yet (the houses near by, a storey that is closed): a tablet stands still for a third of a second when it draws a shader for the first time
     async warm(told = () => {}) {
-      const rt = pipe.main.clone(), all = []; rt.setSize(8, 8); main.traverse(o => { if (o !== main && o.visible && o.geometry) all.push(o); }); for (const o of all) o.visible = false; cam.updateMatrixWorld(); pipe.onCamera(cam); let i = 0;
-      try { for (const o of all) { o.visible = true; renderer.setRenderTarget(rt); renderer.render(main, cam); o.visible = false; told(++i / all.length); await breath(renderer); } } finally { for (const o of all) o.visible = true; rt.depthTexture?.dispose(); rt.dispose(); renderer.setRenderTarget(null); } },
+      const rt = pipe.main.clone(), all = []; rt.setSize(8, 8); main.traverse(o => { if (o !== main && o.geometry) all.push(o); }); const were = all.map(o => [o, o.visible, o.frustumCulled, o.geometry.instanceCount]); for (const o of all) o.visible = false; cam.updateMatrixWorld(); pipe.onCamera(cam); let i = 0;
+      try { for (const [o, , , n] of were) { o.visible = true; o.frustumCulled = false; if (n === 0) o.geometry.instanceCount = 1; renderer.setRenderTarget(rt); renderer.render(main, cam); o.visible = false; if (n === 0) o.geometry.instanceCount = 0; told(++i / all.length); await breath(renderer); } } finally { for (const [o, on, culled] of were) { o.visible = on; o.frustumCulled = culled; } rt.depthTexture?.dispose(); rt.dispose(); renderer.setRenderTarget(null); } },
     // core.stage = { scene, look?, before? }: another scene is drawn in place of the city (a walk through a flat); before(dt, cam) is called first
     // a stage may ask for a frame of the city it hides (its shadows, mirrors, seasons): then the clock and the camera have already moved
     frame(dt) {
       if (core.stage) { u.uTime.value += dt; if (play) applyTime(time + dt * .55); if (!core.drive?.(dt)) ctl.update(dt); cam.updateMatrixWorld(); renderer.info.reset(); inner = true; try { for (const f of steps) f(dt, cam); core.stage.before?.(dt, cam); } finally { inner = false; } pipe.render(core.stage.scene, cam, core.stage.look ?? look); return; }
       if (!inner) { u.uTime.value += dt; if (play) applyTime(time + dt * .55); if (!core.drive?.(dt)) ctl.update(dt); } tick++; if (cam.position.y < .25) cam.position.y = .25; cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); renderer.info.reset(); rainStep(dt, cam.position.distanceTo(ctl.target)); if (season.step(dt)) { applyTime(time); if (!lite || tick % 3 === 0) dirty = true; }
-      for (const f of steps) f(dt, cam); for (const f of fields) f.step(cam, fr); shadows(); if (around && !busy) around.step(lightKey(), was, 2 * Math.tan(cam.fov * Math.PI / 360) / pipe.size.y); was = busy; if (!lite || tick & 1) pipe.drawShadow(shDy, pipe.shadowDyn);      // tablets: the moving shadows and the mirror take turns
+      for (const f of steps) f(dt, cam); for (const f of fields) f.step(cam, fr); shadows(); was ||= busy; if (around && !busy && !core.focus) { around.step(lightKey(), was, 2 * Math.tan(cam.fov * Math.PI / 360) / pipe.size.y); was = false; } if (!lite || tick & 1) pipe.drawShadow(shDy, pipe.shadowDyn);      // tablets: the moving shadows and the mirror take turns
       const wet = u.uWet.value > .004, on = wet || core.wantsMirror(cam); u.uReflOn.value = on ? 1 : 0; if (!on) mirrored = null; else if (!lite || mirrored !== wet || !(tick & 1)) { mirrored = wet; pipe.drawReflection(refl, cam, wet ? 0 : core.waterY); } pipe.render(main, cam, look);
     } };
   addEventListener('resize', size); size(); applyTime(time); { const i = NAMES.indexOf(Q.get('season')); if (i > 0) core.setSeason(i, true); } return core;

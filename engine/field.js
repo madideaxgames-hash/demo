@@ -1,6 +1,8 @@
 // Many copies of one model, each drawn with the level of detail its distance asks for. Row of a copy: 12 numbers, iA iS iC of solid.js.
-import * as T from '../vendor/three.module.js?v=3011dd0a';
+import * as T from '../vendor/three.module.js?v=c6dca9f5';
 export const ROW = 12, ROWS = [['iA', 4, 0], ['iS', 4, 4], ['iC', 4, 8]];
+// copies n numbers without a new object: thousands of them in a frame would make the browser stop to clean up
+export const copy = (to, i, from, o, n = ROW) => { for (let k = 0; k < n; k++) to[i + k] = from[o + k]; };
 export const row = (x, y, z, yaw = 0, s = 1, seed = .5, c = [1, 1, 1], a = 0) => [x, y, z, yaw, ...(Array.isArray(s) ? s : [s, s, s]), seed, ...c, a];
 
 export class Field {
@@ -18,6 +20,6 @@ export class Field {
     if (!this.on) return; const { d, r, h, lod, reach } = this, s = this.ball ??= new T.Sphere(); let ch = false;
     for (let i = 0; i < this.n; i++) { const o = i * ROW, k = Math.max(d[o + 4], d[o + 5], d[o + 6]); s.center.set(d[o], d[o + 1] + h * d[o + 5] * .5, d[o + 2]); s.radius = Math.hypot(r, h * .5) * k; const far = cam.position.distanceTo(s.center) - s.radius; let l = -1;
       if (fr.intersectsSphere(s)) { l = reach.findIndex((q, j) => far < q * (lod[i] === j ? 1.06 : 1)); } if (l !== lod[i]) { lod[i] = l; ch = true; } }
-    if (!ch) return; const n = this.g.map(() => 0); for (let i = 0; i < this.n; i++) if (lod[i] >= 0) this.g[lod[i]].userData.b.array.set(d.subarray(i * ROW, i * ROW + ROW), n[lod[i]]++ * ROW); this.g.forEach((g, l) => this.core.upload(g, n[l]));
+    if (!ch) return; const n = this.g.map(() => 0); for (let i = 0; i < this.n; i++) if (lod[i] >= 0) copy(this.g[lod[i]].userData.b.array, n[lod[i]]++ * ROW, d, i * ROW); this.g.forEach((g, l) => this.core.upload(g, n[l]));
   }
 }

@@ -1,14 +1,14 @@
 // The materials of the towers: place() puts a vertex where the storeys stand and cuts the tower with a level plane, SOLID paints everything that is built,
 // PANE is the glass of the closed storeys (mirror of the surroundings, a room by formula behind it), RAIL the thin clear glass of railings and of the opened storey.
-import { HEAD, LIGHT, NOISE } from '../../engine/glsl.js?v=3011dd0a';
-import { AROUND } from '../../engine/around.js?v=3011dd0a';
+import { HEAD, LIGHT, NOISE } from '../../engine/glsl.js?v=c6dca9f5';
+import { AROUND } from '../../engine/around.js?v=c6dca9f5';
 
 // The base colours, linear. Others may take them (index.js, look), so that what they draw agrees with the towers. rail, frame and fin are the middle of a range: every piece has its own tone
 export const LOOK = { band: [.835, .812, .772], soffit: [.45, .285, .16], deck: [.52, .485, .43], rail: [.415, .3275, .2325], frame: [.0525, .0495, .0475], fin: [.3015, .1905, .095], cap: [.042, .037, .032] };
 const rgb = c => `vec3(${c.map(x => x.toFixed(4))})`;
 
 // A tower that opens is up to four blocks of storeys, each moves for itself (index.js, blocks). uBlock: the level planes it lies between, how far it has risen, how far it has melted away;
-// uEdge: its first and its last storey, how far the glass of the last one has melted (there it was cut), how much lower it stood when the shadow map was drawn. uGone: how far a whole tower is gone (it stood in the way)
+// uEdge: its first and its last storey, how far the glass of the last one has melted (there it was cut). uGone: how far a whole tower is gone (it stood in the way)
 const PLACE = `
 #ifdef FADE
 #define MELTED .999
@@ -41,17 +41,17 @@ float cornerOf(vec2 p, float t, float n){ float c=t>.5&&n>16.5?4.:0.; return (p.
 export const MELT = `float melt(){ return fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); }
 `;
 
-export const SOLID_V = HEAD + '#define VERT\n#define NOTEX\n' + NOISE + PLACE + ROOM + `out vec3 vP, vN, vL; out vec4 vD; flat out vec4 vI; flat out vec3 vW; flat out ivec2 vK; flat out float vLag;
+export const SOLID_V = HEAD + '#define VERT\n#define NOTEX\n' + NOISE + PLACE + ROOM + `out vec3 vP, vN, vL; out vec4 vD; flat out vec4 vI; flat out vec3 vW; flat out ivec2 vK;
 // the picture of the lamps that belongs to a soffit or a floor (index.js, pools)
 int layer(int t, float n, float up, vec2 p){ if(t==2) return 6; if(up<0.){ if(t==0) return n>23.5?3:n>16.5&&n<17.5&&p.x<2.&&p.y>0.&&p.x>-11.1&&p.y<11.1?2:0; return n>19.5?5:n>16.5&&n<17.5?4:n>18.5?-1:n>17.5?7:1; }
   if(t==0) return n>23.5?-1:n>22.5?3:n>14.5&&n<15.5&&p.x<2.&&p.y>0.&&p.x>-11.1&&p.y<11.1?2:0; return n>17.5?-1:n>16.5?7:n>15.5?4:1; }
 void main(){ float ok,n,cap,y0; vP=place(vN,ok,n,cap,y0); int k=int(aN.w+.5), t=int(iA.w+.5); vL=vec3(position.x,vP.y-y0,position.z); vD=vec4(aC.gba,cap); float z=0.; if((k==3||k==15)&&iB.w<.5&&bit(iB.z,floor(aC.r*255.+.5))) z=1.;
-  vI=vec4(n,float(t),z,gB.w); vLag=gE.w; if(t<2) vI.w=max(vI.w,goneOf(t)); if(vI.w>MELTED) ok=0.; vK=ivec2(k,abs(aN.y)>100.?layer(t,n,aN.y,position.xz):-1); vW=uLampOn>.001&&t<2?roomLit(float(t),aN.y<-60.?n-1.:n,cornerOf(position.xz,float(t),n),0.):vec3(0);
+  vI=vec4(n,float(t),z,gB.w); if(t<2) vI.w=max(vI.w,goneOf(t)); if(vI.w>MELTED) ok=0.; vK=ivec2(k,abs(aN.y)>100.?layer(t,n,aN.y,position.xz):-1); vW=uLampOn>.001&&t<2?roomLit(float(t),aN.y<-60.?n-1.:n,cornerOf(position.xz,float(t),n),0.):vec3(0);
   if(uLampOn>.001&&t<2&&abs(n-gE.y)<.5) vW=max(vW,vec3(.90,.58,.30)*gE.z);      // the opened storey lights its own balconies
   gl_Position=ok>.5?projectionMatrix*viewMatrix*vec4(vP,1.):vec4(2.,2.,2.,1.); }`;
 
 export const SOLID_F = HEAD + LIGHT + AROUND + MELT + `
-in vec3 vP, vN, vL; in vec4 vD; flat in vec4 vI; flat in vec3 vW; flat in ivec2 vK; flat in float vLag; out vec4 o; uniform vec4 uFloor; uniform sampler2DArray uPools; uniform vec4 uPoolAt[8], uOver, uAx; uniform vec2 uOverC; const vec3 WARM=vec3(1.,.64,.33);
+in vec3 vP, vN, vL; in vec4 vD; flat in vec4 vI; flat in vec3 vW; flat in ivec2 vK; out vec4 o; uniform vec4 uFloor; uniform sampler2DArray uPools; uniform vec4 uPoolAt[8], uOver, uAx; uniform vec2 uOverC; const vec3 WARM=vec3(1.,.64,.33);
 // what a soft metal mirrors: the photographs of the surroundings, strongly blurred, the bright sky a little stronger
 vec3 soft(vec3 R, float l){ return vP.y<34.?textureLod(uEnv,R,l).rgb:textureLod(uEnv2,R,l).rgb; }
 // the light of a storey or a flat under the finger: uOver: tower, storey, how strong, 1: only one corner (uOverC)
@@ -60,7 +60,7 @@ void main(){
 #ifdef FADE
   if(vI.w>0.&&melt()<vI.w) discard;
 #endif
-  gLag=vLag; int k=vK.x; vec3 N=normalize(vN), V=cameraPosition-vP; float dist=length(V); V/=dist; if(!gl_FrontFacing) N=-N; vec3 a=abs(vec3(N.x*uAx.x+N.z*uAx.y,N.y,N.x*uAx.z+N.z*uAx.w)); vec3 L=vL; float px=max(length(dFdx(vP)),length(dFdy(vP))), tone=vD.x, ao=vD.z, fine=1.-smoothstep(.004,.02,px), mid=1.-smoothstep(.02,.12,px);
+  int k=vK.x; vec3 N=normalize(vN), V=cameraPosition-vP; float dist=length(V); V/=dist; if(!gl_FrontFacing) N=-N; vec3 a=abs(vec3(N.x*uAx.x+N.z*uAx.y,N.y,N.x*uAx.z+N.z*uAx.w)); vec3 L=vL; float px=max(length(dFdx(vP)),length(dFdy(vP))), tone=vD.x, ao=vD.z, fine=1.-smoothstep(.004,.02,px), mid=1.-smoothstep(.02,.12,px);
   float high=vI.y<1.5?L.y+uFloor.x+uFloor.y*(vI.x-1.):vP.y; vec2 q=a.y>.6?L.xz:a.x>a.z?vec2(L.z,high):vec2(L.x,high); vec3 c=vec3(.8), e=vec3(0), F0=vec3(0); float r=.8, sp=.25, lod=6., night=uLampOn, day=1.-uLampOn; bool flatFace=max(a.x,a.z)>.985; float open=1.;
   if(k==0||k==12){                                             // the white ribbon: fine pale concrete with joints, a little dust under the upper edge
     c=(k==0?${rgb(LOOK.band)}:vec3(.74,.72,.68))*(.955+.075*fbm3(q*vec2(.45,.8)+vI.x*3.7)); float st=fbm3(vec2(q.x*2.6,q.y*.22)+vI.x*1.3); c*=mix(vec3(1),vec3(.90,.885,.86),smoothstep(.48,.80,st)*.75*step(a.y,.6)); if(flatFace&&k==0){ float j=abs(fract(q.x/2.6+.5)-.5)*2.6; c*=1.-.34*(1.-smoothstep(.005,.007+px,j))*min(.012/max(px,.012),1.); }

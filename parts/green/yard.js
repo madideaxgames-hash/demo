@@ -1,6 +1,6 @@
 // The built things of the yard (yard.py): floors, planters, benches, steps, the deck, the pool, railings. One material paints them all, the vertex says with what.
-import { HEAD, LIGHT, WATER } from '../../engine/glsl.js?v=3011dd0a';
-import { SURFACES, DEPTH } from '../../engine/solid.js?v=3011dd0a';
+import { HEAD, LIGHT, WATER } from '../../engine/glsl.js?v=c6dca9f5';
+import { SURFACES, DEPTH } from '../../engine/solid.js?v=c6dca9f5';
 
 // models stand in the frame of the site: x = u, z = v; uSite: cos, sin of its turn
 const V = HEAD + `uniform vec2 uSite; in vec3 position; in vec4 aN, aC; out vec3 vP, vN, vL, vM; out vec4 vC; flat out int vK;

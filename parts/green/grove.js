@@ -1,10 +1,10 @@
 // Draws the plants of plants.js: for every copy the list of triangles that is long enough for its distance. The shader does the soft change itself.
-import * as T from '../../vendor/three.module.js?v=3011dd0a';
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=3011dd0a';
-import { ROW, ROWS } from '../../engine/field.js?v=3011dd0a';
-import { V, F, F_LITE, F_DEPTH, KINDS, BARK, PLANTS, KEEPS, SWAP } from './plants.js?v=3011dd0a';
-import { Far, swapAt } from './far.js?v=3011dd0a';
-import { lifted } from './lift.js?v=3011dd0a';
+import * as T from '../../vendor/three.module.js?v=c6dca9f5';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=c6dca9f5';
+import { ROW, ROWS, copy } from '../../engine/field.js?v=c6dca9f5';
+import { V, F, F_LITE, F_DEPTH, KINDS, BARK, PLANTS, KEEPS, SWAP } from './plants.js?v=c6dca9f5';
+import { Far, swapAt } from './far.js?v=c6dca9f5';
+import { lifted } from './lift.js?v=c6dca9f5';
 
 const SHADOW = .17, SHADOW_LITE = .062, MIRROR = .062, v = x => ({ value: x }), v4 = a => new T.Vector4(...a);
 export async function leafPicture(core, lite) {
@@ -30,12 +30,12 @@ export class Grove {
     const { core } = this; for (const p of this.plants) { p.n = p.rows.length; if (!p.n) continue; p.d = new Float32Array(p.n * ROW); p.rows.forEach((r, i) => p.d.set(r, i * ROW)); p.rows = null; p.off = new Float32Array(p.n); p.up = new Float32Array(p.n); if (p.hide.some(Boolean)) p.d0 = p.d.slice(); p.lod = new Int8Array(p.n).fill(-2); p.can = p.hide.some(Boolean); const g = p.m.geos, top = KEEPS.findLastIndex((k, i) => i < g.length && k >= p.few - 1e-6); p.top = Math.max(top, 0);
       p.g = g.slice(0, p.top + 1).map(q => core.add(core.inst(q, new Float32Array(p.d.length), ROW, ROWS, true), this.mat, core.main, core.lite ? 2 : 0)); if (p.shadow >= 0) { p.sh = core.add(core.inst(g[Math.min(p.shadow, p.top)], p.d.slice(), ROW, ROWS), p.tree ? this.depthTree : this.depth, core.shSt, 0, p.tree); this.cast(p); } }
     this.far.build(); this.mirrors(); }
-  cast(p) { let n = 0; const a = p.sh.userData.b.array; for (let i = 0; i < p.n; i++) if (p.cast[i] && p.off[i] < 1) a.set(p.d.subarray(i * ROW, i * ROW + ROW), n++ * ROW); this.core.upload(p.sh, n); }
+  cast(p) { let n = 0; const a = p.sh.userData.b.array; for (let i = 0; i < p.n; i++) if (p.cast[i] && p.off[i] < 1) copy(a, n++ * ROW, p.d, i * ROW); this.core.upload(p.sh, n); }
   // the mirror (lake, wet street, glass) shows the trees as pictures (far.js) and the low plants that stand at the street level; tablets only the reeds
   mirrors() { const { core } = this; this.mir = []; for (const p of this.plants) { if (!p.n || p.tree || p.mirror < 0 || core.lite && p.name !== 'reed') continue; const from = []; for (let i = 0; i < p.n; i++) if (p.d[i * ROW + 1] <= 3) from.push(i); const q = { p, from, g: core.add(core.inst(p.m.geos[Math.min(3, p.top)], new Float32Array(from.length * ROW), ROW, ROWS), this.back, core.refl, core.lite ? 2 : 0) }; this.mir.push(q); this.fill(q); } }
-  fill({ p, from, g }) { const a = g.userData.b.array; let n = 0; for (const i of from) if (p.off[i] < 1) a.set(p.d.subarray(i * ROW, i * ROW + ROW), n++ * ROW); this.core.upload(g, n); }
+  fill({ p, from, g }) { const a = g.userData.b.array; let n = 0; for (const i of from) if (p.off[i] < 1) copy(a, n++ * ROW, p.d, i * ROW); this.core.upload(g, n); }
   // when a tower opens or closes
-  hidden() { let any = false; for (const p of this.plants) { if (!p.can) continue; let ch = false; p.hide.forEach((h, i) => { if (!h) return; const g = Math.fround(h.gone()), y = Math.fround(h.up()); if (g === p.off[i] && y === p.up[i]) return; p.off[i] = g; p.up[i] = y; ch = true; lifted(p.d, p.d0, i * ROW, y, g); }); if (!ch) continue; any = true; this.fresh = true; p.lod.fill(-2); if (p.sh) this.cast(p); } if (any) { this.far.hidden(); for (const q of this.mir) if (q.p.can) this.fill(q); this.core.shadowsChanged(); } }
+  hidden() { let any = false; for (const p of this.plants) { if (!p.can) continue; let ch = false; p.hide.forEach((h, i) => { if (!h) return; const g = Math.fround(h.gone()), y = Math.fround(h.up()); if (g === p.off[i] && y === p.up[i]) return; p.off[i] = g; p.up[i] = y; ch = true; p.lod[i] = -2; lifted(p.d, p.d0, i * ROW, y, g); }); if (!ch) continue; any = true; this.fresh = true; if (p.sh) this.cast(p); } if (any) { this.far.hidden(); for (const q of this.mir) if (q.p.can) this.fill(q); this.core.shadowsChanged(); } }
   // force: metres, every copy is drawn as if it stood that far (for the pictures that compare the levels)
   step(cam, fr) {
     const s = this.ball, c = cam.position, e = cam.quaternion, zoom = this.force ? this.force / Math.hypot(c.x, c.y - 6, c.z) : Math.abs(Math.tan(cam.fov * Math.PI / 360)) / .2867, key = [c.x, c.y, c.z, e.x, e.y, e.z, e.w, zoom, cam.aspect]; this.u.uZoom.value = zoom;
@@ -45,6 +45,6 @@ export class Grove {
       if (!p.n) continue; const { d, lod, off, m, reach, end } = p, mid = m.mid ?? m.high / 2; let ch = false;
       for (let i = 0, o = 0; i < p.n; i++, o += ROW) { let l = -1; if (off[i] < 1) { const sy = d[o + 5], sx = Math.max(d[o + 4], d[o + 6]), x = c.x - d[o], y = c.y - d[o + 1] - mid * sy, z = c.z - d[o + 2], far = Math.sqrt(x * x + y * y + z * z);
           if (far < reach && far * zoom < end * sy) { s.center.set(d[o], d[o + 1] + m.high * sy * .5, d[o + 2]); s.radius = m.wide * sx * 1.25 + m.high * sy * .55; if (fr.intersectsSphere(s)) { const k = Math.max(Math.min((p.from * sy / (far * zoom)) ** 1.3, 1), p.few); l = p.top; while (l > 0 && KEEPS[l] < k) l--; } } } if (l !== lod[i]) { lod[i] = l; ch = true; } }
-      if (!ch) continue; const n = this.n ??= new Int32Array(8); n.fill(0); for (let i = 0, o = 0; i < p.n; i++, o += ROW) if (lod[i] >= 0) { const l = lod[i]; p.g[l].userData.b.array.set(d.subarray(o, o + ROW), n[l]++ * ROW); } p.g.forEach((g, l) => { this.core.upload(g, n[l]); g.userData.objs[0].visible = n[l] > 0; }); }
+      if (!ch) continue; const n = this.n ??= new Int32Array(8); n.fill(0); for (let i = 0, o = 0; i < p.n; i++, o += ROW) if (lod[i] >= 0) { const l = lod[i]; copy(p.g[l].userData.b.array, n[l]++ * ROW, d, o); } p.g.forEach((g, l) => { this.core.upload(g, n[l]); g.userData.objs[0].visible = n[l] > 0; }); }
   }
 }

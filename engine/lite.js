@@ -1,6 +1,6 @@
 // Tablets and phones: the same city and the same light, drawn cheaper. ?q=lite and ?q=full choose by hand.
-import * as T from '../vendor/three.module.js?v=3011dd0a';
-import { NOISE } from './glsl.js?v=3011dd0a';
+import * as T from '../vendor/three.module.js?v=c6dca9f5';
+import { NOISE } from './glsl.js?v=c6dca9f5';
 
 export function isLite(r) {
   const q = new URLSearchParams(location.search).get('q'); if (q) return q === 'lite';

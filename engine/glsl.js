@@ -76,8 +76,7 @@ vec3 litter(vec3 c, vec2 p, float dens, float px){ dens*=uFall*(1.-uSnow); if(de
   vec3 r=c; for(int j=0;j<2;j++){ vec2 s=p*(j==0?7.3:6.1)+float(j)*vec2(.37,.71), i=floor(s), q=s-i-.5; float h=h1(i+float(j)*17.), w=h1(i+5.3), t=w*6.283; q-=(vec2(h1(i+3.1),h1(i+8.7))-.5)*.36; q=vec2(q.x*cos(t)+q.y*sin(t),q.y*cos(t)-q.x*sin(t)); float e=.19*sqrt(max(1.-pow(abs(q.x)/.36,1.6),0.))*(1.+q.x*.9);      // a pointed leaf
     float on=step(h1(i+11.9),a*.92)*smoothstep(.02,-.02,abs(q.y)-e); vec3 l=h<.42?mix(vec3(.60,.34,.035),vec3(.76,.54,.09),h*2.4):h<.78?vec3(.58,.205,.028):vec3(.33,.075,.028); r=mix(r,l*(.62+.65*w)*(1.-.35*smoothstep(.03,.0,abs(q.y))),on); } return mix(far,r,f); }
 float gSky=1., gSun=0.;      // gSky 0: the surface brings its own picture of the sky; gSun: lit() leaves the shadow here
-float gLag=0.;      // a moving storey looks its shadow up where it stood when the map was drawn: the map may be a few frames old
-float sunShadow(vec3 P, vec3 N){ P.y+=gLag;
+float sunShadow(vec3 P, vec3 N){
   float nl=clamp(dot(N,uSunDir),0.,1.);
   vec3 q=(uShadowMat*vec4(P+N*(.10+.22*(1.-nl)),1.)).xyz; q.z-=.00022;
   float cl=cloudShade(P); if(any(lessThan(q.xy,vec2(0)))||any(greaterThan(q.xy,vec2(1)))) return farShadow(P,N)*cl;

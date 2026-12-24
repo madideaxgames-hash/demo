@@ -1,7 +1,7 @@
 // The shaders of the part "street": ground, water. (Houses: houses.js, the surroundings: ring.js.) All begin with HEAD + LIGHT of the engine, so sun, lamps, rain and seasons are the same everywhere.
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=3011dd0a';
-import { ROADS } from './roads.js?v=3011dd0a';
-import { SHINE } from './night.js?v=3011dd0a';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=c6dca9f5';
+import { ROADS } from './roads.js?v=c6dca9f5';
+import { SHINE } from './night.js?v=c6dca9f5';
 
 // the frame of the site: u along the main road, v to the south; uAx: its axes in the world
 export const SITE = `uniform vec4 uAx; vec2 siteUV(vec3 p){ return vec2(dot(p.xz,uAx.xy),dot(p.xz,uAx.zw)); }
