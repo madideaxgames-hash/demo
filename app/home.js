@@ -1,6 +1,6 @@
 // The visitor's way: the whole towers -> a storey -> a flat with its card -> its place on the tower, the view from its balcony, a walk inside. Here are the choice, the card, the labels and every movement of the camera.
-import { list, num, onLang, lang, t as say } from '../engine/lang.js?v=d5f84a43';
-import { about, balconies, loadTable, planPicture, side, storeyMap } from './flats.js?v=d5f84a43';
+import { list, num, onLang, lang, t as say } from '../engine/lang.js?v=5942df53';
+import { about, balconies, loadTable, planPicture, side, storeyMap } from './flats.js?v=5942df53';
 
 const mix = (a, b, k) => a + (b - a) * k, near = a => Math.atan2(Math.sin(a), Math.cos(a)), soft = k => k * k * (3 - 2 * k), clamp = (x, a, b) => Math.min(Math.max(x, a), b), $ = id => document.getElementById(id);
 
@@ -163,7 +163,7 @@ export function makeHome({ core, towers, inside, glass }) {
   // ------------------------------------------------------------------ every frame
   let menuHeld = 0; const self = {
     get on() { return !!flat; }, get flat() { return flat; }, get pick() { return pick; }, get mode() { return mode; }, get outside() { return !look; }, get busy() { return !!swing || !!fly; }, get k() { return soft(k); }, get tagOn() { return tagOn; }, get inside() { return !!look?.room && !!rooms?.room.on; }, bar: 1,
-    choose, open, close, enter, away, walk, bump, look: () => look, get rooms() { return rooms; }, stopSpin, whole, spot, set hint(x) { hintOn = x; tag.classList.toggle('hint', x); tagText(); hint(x); }, get hint() { return hintOn; },
+    choose, open, close, enter, away, walk, bump, look: () => look, get rooms() { return rooms; }, stopSpin, whole, spot, set hint(x) { hintOn = x; if (x) { tag.classList.add('hint'); tagText(); } hint(x); }, get hint() { return hintOn; },
     // the first look at the towers
     start() { const [p, r, e] = whole(); ctl.target.copy(p); cam.fov = LENS(); cam.updateProjectionMatrix(); cam.position.set(Math.cos(FIRST) * Math.cos(e), Math.sin(e), Math.sin(FIRST) * Math.cos(e)).multiplyScalar(r).add(p); ctl.update(); },
     came(I) { rooms = I; if (flat) I.choose(flat.id); },

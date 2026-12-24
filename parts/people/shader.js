@@ -1,5 +1,5 @@
 // How people are drawn: the bones come from a table (motion.js), the colours of the clothes from the copy; the face, cloth, hair and folds are small pictures (paint.js) laid over the standing figure, seams and buttons are lines worked out from its measures.
-import { HEAD, LIGHT } from '../../engine/glsl.js?v=d5f84a43';
+import { HEAD, LIGHT } from '../../engine/glsl.js?v=5942df53';
 
 // a copy: iA place, turn; iB row and moment of the movement, row and moment of a second one; iC how much of the second, size, seed, how much of the person is there; iD, iE colours, each packed into one number
 export const STRIDE = 20, ROWS = [['iA', 4, 0], ['iB', 4, 4], ['iC', 4, 8], ['iD', 4, 12], ['iE', 4, 16]];

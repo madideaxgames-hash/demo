@@ -1,11 +1,11 @@
 // The surroundings, drawn as cheaply as they can be: ground, streets, houses (boxes.js), the lamps as spots of light.
-import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=d5f84a43';
-import { TURF, SITE, WATER_F } from './look.js?v=d5f84a43';
-import { ROADS } from './roads.js?v=d5f84a43';
-import { BOX_V, BOX_F, BOX_SHADOW_V, boxShape } from './boxes.js?v=d5f84a43';
-import { country, FIELDS } from './country.js?v=d5f84a43';
-import { SPARK_V, SPARK_F } from './night.js?v=d5f84a43';
-import { under } from './index.js?v=d5f84a43';
+import { HEAD, LIGHT, HAZE } from '../../engine/glsl.js?v=5942df53';
+import { TURF, SITE, WATER_F } from './look.js?v=5942df53';
+import { ROADS } from './roads.js?v=5942df53';
+import { BOX_V, BOX_F, BOX_SHADOW_V, boxShape } from './boxes.js?v=5942df53';
+import { country, FIELDS } from './country.js?v=5942df53';
+import { SPARK_V, SPARK_F } from './night.js?v=5942df53';
+import { under } from './index.js?v=5942df53';
 const v = x => ({ value: x });
 
 const LAND_V = HEAD + `in vec3 position; in vec4 aN, aC; uniform float uLift; out vec3 vP; flat out int vK; out vec2 vT; void main(){ vP=position; vK=int(aN.w+.5); vT=aC.ra; vec4 v=viewMatrix*vec4(position,1.); v.xyz*=1.-uLift; gl_Position=projectionMatrix*v; }`;

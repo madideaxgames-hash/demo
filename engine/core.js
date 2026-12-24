@@ -1,23 +1,23 @@
 // The heart of every page: the drawing card, the uniforms all materials share, the scenes, sky, sun, lamps, seasons, rain, shadows and the frame.
 // It knows nothing about a project. The parts of a scene (parts/<name>/index.js) are built with it: build(core, options).
-import * as T from '../vendor/three.module.js?v=d5f84a43';
-import { OrbitControls } from '../vendor/OrbitControls.js?v=d5f84a43';
-import { makeMaterials } from './materials.js?v=d5f84a43';
-import { Pipeline } from './pipeline.js?v=d5f84a43';
-import { clockOf, setTime, sunOf } from './light.js?v=d5f84a43';
-import { unpack } from './knobs.js?v=d5f84a43';
-import { makeTune } from './tune.js?v=d5f84a43';
-import { makePaint, makePicker } from './paint.js?v=d5f84a43';
-import { known, put } from './pictures.js?v=d5f84a43';
-import { bakeSky } from './skylight.js?v=d5f84a43';
-import { isLite, bakeNoise, breath } from './lite.js?v=d5f84a43';
-import { Season, NAMES, makeAir } from './season.js?v=d5f84a43';
-import { Around } from './around.js?v=d5f84a43';
-import { bytes, early, json, loadPack, picture } from './pack.js?v=d5f84a43';
-import { makeFlats } from './flats.js?v=d5f84a43';
-import { honest } from './honest.js?v=d5f84a43';
-import { Field, ROW, ROWS, row } from './field.js?v=d5f84a43';
-import { SOLID_V, SOLID_F, DEPTH, KIND } from './solid.js?v=d5f84a43';
+import * as T from '../vendor/three.module.js?v=5942df53';
+import { OrbitControls } from '../vendor/OrbitControls.js?v=5942df53';
+import { makeMaterials } from './materials.js?v=5942df53';
+import { Pipeline } from './pipeline.js?v=5942df53';
+import { clockOf, setTime, sunOf } from './light.js?v=5942df53';
+import { unpack } from './knobs.js?v=5942df53';
+import { makeTune } from './tune.js?v=5942df53';
+import { makePaint, makePicker } from './paint.js?v=5942df53';
+import { known, put } from './pictures.js?v=5942df53';
+import { bakeSky } from './skylight.js?v=5942df53';
+import { isLite, bakeNoise, breath } from './lite.js?v=5942df53';
+import { Season, NAMES, makeAir } from './season.js?v=5942df53';
+import { Around } from './around.js?v=5942df53';
+import { bytes, early, json, loadPack, picture } from './pack.js?v=5942df53';
+import { makeFlats } from './flats.js?v=5942df53';
+import { honest } from './honest.js?v=5942df53';
+import { Field, ROW, ROWS, row } from './field.js?v=5942df53';
+import { SOLID_V, SOLID_F, DEPTH, KIND } from './solid.js?v=5942df53';
 export { T, Field, ROW, ROWS, row, KIND };
 
 // a box as geometry for solid.js: size, middle, kind, linear colour
@@ -115,8 +115,8 @@ export async function makeCore({ canvas, project = 'aphelion', tile = TILE, ring
     set moving(x) { busy = x; }, get moving() { return busy; }, tall(t, points = []) { top = t; tops = points.map(p => V3(...p)); }, view(at, from) { cam.position.set(...from); ctl.target.set(...at); ctl.update(); }, size, onSize(f) { sized.push(f); }, get scale() { return scale; }, set scale(x) { scale = x; size(); }, get raining() { return rainOn; },
     // a part that has been built: its lights, its step and its word about the mirror of the water
     use(part) { if (!part) return part; for (const l of part.lights ?? []) lights.push(l); if (part.step) steps.push(part.step); if (part.wantsMirror) mirrors.push(part.wantsMirror); return part; },
-    // when all parts stand: the light of the sky for them, the lamps, the shaders
-    async ready(picture) { shine(); u.uReflOn.value = 1; bakeSky(renderer, { scene: shSt, isTree: o => o.userData.tree, nw, E, S, W, H, picture, u }); const jobs = []; for (const [s, rt] of [[main, pipe.main], [refl, pipe.refl], [shSt, pipe.shadow], [shDy, pipe.shadowDyn], [shFar, pipe.shadowFar], ...around ? [[scenes.twin, around.twin], [scenes.ground, around.tmp]] : []]) { renderer.setRenderTarget(rt); jobs.push(renderer.compileAsync(s, cam)); } renderer.setRenderTarget(null); await Promise.all(jobs); },
+    // when all parts stand: the light of the sky for them, the lamps, the shaders. told(x): the part of the shaders that is ready
+    async ready(picture, told = () => {}) { shine(); u.uReflOn.value = 1; bakeSky(renderer, { scene: shSt, isTree: o => o.userData.tree, nw, E, S, W, H, picture, u }); const jobs = []; for (const [s, rt] of [[main, pipe.main], [refl, pipe.refl], [shSt, pipe.shadow], [shDy, pipe.shadowDyn], [shFar, pipe.shadowFar], ...around ? [[scenes.twin, around.twin], [scenes.ground, around.tmp]] : []]) { renderer.setRenderTarget(rt); jobs.push(renderer.compileAsync(s, cam)); } renderer.setRenderTarget(null); const watch = setInterval(() => { const l = renderer.info.programs; told(l.filter(p => p.isReady()).length / Math.max(l.length, 1)); }, 200); try { await Promise.all(jobs); } finally { clearInterval(watch); } told(1); },
     // The first frame would send all shapes and pictures to the card at once, and the screen would stand still. So the main scene goes there before it, object by object, drawn into a picture of 8 x 8 points
     // Also what is hidden or has no copy yet (the houses near by, a storey that is closed): a tablet stands still for a third of a second when it draws a shader for the first time
     async warm(told = () => {}) {

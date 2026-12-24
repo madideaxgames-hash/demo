@@ -1,6 +1,6 @@
 // The common material of everything that is modelled: a vertex says WHAT it is made of (aN.w, KIND) and its colour (aC); the pattern, gloss and light come from here.
 // Colours are written as square roots of linear light (tools/pack.py does it). A part that needs more writes its own shader with core.mk(HEAD + ..., HEAD + LIGHT + ...).
-import { HEAD, LIGHT } from './glsl.js?v=d5f84a43';
+import { HEAD, LIGHT } from './glsl.js?v=5942df53';
 
 export const KIND = { paint: 0, concrete: 1, wood: 2, bronze: 3, metal: 4, glass: 5, paving: 6, fabric: 7, leaf: 8, lamp: 9, asphalt: 10, soil: 11, chrome: 12, rubber: 13, gloss: 14, marble: 15, brick: 16, slate: 17, grass: 18, skin: 19 };
 

@@ -1,5 +1,5 @@
 // The words of the panel of the light (tune.html). [English, Russian, Kazakh]
-import { add } from '../engine/lang.js?v=d5f84a43';
+import { add } from '../engine/lang.js?v=5942df53';
 add({
   tuneTitle: ['Light and colour', 'Свет и цвет', 'Жарық пен түс'], day: ['Day', 'День', 'Күндіз'], dusk: ['Sunset', 'Закат', 'Ымырт'], night: ['Night', 'Ночь', 'Түн'], when: ['Time of day to change', 'Какое время настраивать', 'Қай уақытты баптау'],
   everywhere: ['Change all three at once', 'Менять сразу все три', 'Үшеуін бірден өзгерту'], undo: ['Undo', 'Отменить', 'Болдырмау'], redo: ['Redo', 'Вернуть', 'Қайтару'], hide: ['Hide the panel', 'Спрятать панель', 'Панельді жасыру'], unhide: ['Show the panel', 'Показать панель', 'Панельді көрсету'],

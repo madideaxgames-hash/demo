@@ -1,6 +1,6 @@
 // What the knobs of the light and of the picture do (knobs.js). light.js says what the light is, this file changes it afterwards, separately for day, sunset and night; between them the knobs glide.
-import * as T from '../vendor/three.module.js?v=d5f84a43';
-import { KNOBS, TIMES, clean } from './knobs.js?v=d5f84a43';
+import * as T from '../vendor/three.module.js?v=5942df53';
+import { KNOBS, TIMES, clean } from './knobs.js?v=5942df53';
 
 // how much of day, sunset and night there is; e: height of the sun (light.js)
 const sm = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };

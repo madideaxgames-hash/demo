@@ -1,11 +1,11 @@
 // The green part: plants, yard, promenade and roof garden. See README.md.
-import { treeGeo, KINDS } from './plants.js?v=d5f84a43';
-import { Grove, leafPicture } from './grove.js?v=d5f84a43';
-import { lowPlants } from './low.js?v=d5f84a43';
-import { makeYard } from './yard.js?v=d5f84a43';
-import { furnish } from './furnish.js?v=d5f84a43';
-import { lifted, moved } from './lift.js?v=d5f84a43';
-import { showcase, woods } from './show.js?v=d5f84a43';
+import { treeGeo, KINDS } from './plants.js?v=5942df53';
+import { Grove, leafPicture } from './grove.js?v=5942df53';
+import { lowPlants } from './low.js?v=5942df53';
+import { makeYard } from './yard.js?v=5942df53';
+import { furnish } from './furnish.js?v=5942df53';
+import { lifted, moved } from './lift.js?v=5942df53';
+import { showcase, woods } from './show.js?v=5942df53';
 
 // how far from the camera a kind of tree starts to thin out, how it gives in to the wind
 const TREE = { 0: { start: 24 }, 1: { start: 18 }, 2: { start: 22 }, 3: { start: 22, loose: .5 }, 4: { start: 14 }, 6: { start: 20, loose: .6 }, 7: { start: 30, loose: .6 }, 8: { start: 30, loose: .6 }, 10: { start: 26, loose: 1.3 } };
@@ -53,7 +53,7 @@ export async function build(core, { parts = {}, studio = false } = {}) {
   grove.plantAll(); await core.breath();
   const potField = pots.length ? core.field({ geos: [pot(core)], reach: [Infinity], data: new Float32Array(pots.flatMap(q => row(...q.p, 0, q.s))), r: .3, h: .45 }) : null, potBase = potField?.d.slice();
   if (posts.length) core.field({ geos: [post(core)], reach: [lite ? 90 : 160], data: new Float32Array(posts), r: .1, h: .9, cast: 0, mirror: -1 });
-  let furniture = null, key = ''; const load = (async () => { await core.later; furniture = await furnish(core, items); key = ''; core.shadowsChanged(); })(); load.catch(() => {}); if (studio) await load;       // on the page the furniture comes after the city is on the screen
+  let furniture = null, key = ''; const load = (async () => { await core.later; furniture = await furnish(core, items); key = ''; core.shadowsChanged(); })(); load.catch(() => {}); if (studio) await load;       // on the page the furniture comes when all parts have their light, before the city is shown
 
   const step = (dt, cam) => { if (T?.version !== undefined) { const k = T.version; if (k !== key) { key = k; grove.hidden(); furniture?.hidden(); if (potField) { let ch = false; pots.forEach((q, i) => { if (q.hide && moved(q, q.hide)) { lifted(potField.d, potBase, i * 12, q.up, q.off); ch = true; } }); if (ch) potField.touch(); } } } grove.step(cam, core.frustum); };
   const w = (u, y, v) => { const p = site.world(u, v); return [p[0], y, p[1]]; };
